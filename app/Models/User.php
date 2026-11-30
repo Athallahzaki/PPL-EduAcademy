@@ -119,6 +119,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Assignment submissions made by this student.
+     */
+    public function submissions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AssignmentSubmission::class, 'student_id');
+    }
+
+    /**
      * Determine if the student is enrolled in a given course.
      */
     public function isEnrolledIn(Course|int $course): bool
