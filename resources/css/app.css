@@ -14,6 +14,17 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
+[x-cloak] {
+    display: none !important;
+}
+
+.course-review-rating label:has(input:checked),
+.course-review-rating label:has(input:checked) ~ label,
+.course-review-rating label:hover,
+.course-review-rating label:hover ~ label {
+    color: #fbbf24;
+}
+
 /* Markdown Container Styling (§8) */
 .markdown-body {
     color: #374151;

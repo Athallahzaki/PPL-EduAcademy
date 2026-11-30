@@ -55,6 +55,7 @@
                     icon="collection"
                 />
             @endif
+
         </div>
 
         <!-- Right Sidebar: Instructor Info -->
@@ -130,7 +131,15 @@
                     </div>
                 </dl>
             </x-card>
+
+            <x-course-reviews
+                :course="$course"
+                :reviews="$reviews"
+                :average-rating="(float) ($course->reviews_avg_rating ?? 0)"
+                :own-review="$ownReview"
+            />
         </div>
     </div>
+
 </x-student.course-layout>
 

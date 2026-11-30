@@ -43,6 +43,35 @@
                     </div>
                 </div>
             </x-card>
+
+            <x-card>
+                <x-slot:header>
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-gray-900">Student reviews</h3>
+                            <p class="mt-1 text-sm text-slate-600">
+                                Average rating:
+                                <span class="font-semibold text-indigo-600">{{ number_format((float) ($course->reviews_avg_rating ?? 0), 1) }}/5</span>
+                            </p>
+                        </div>
+                        <a href="{{ route('instructor.courses.reviews.index', $course) }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+                            View all
+                        </a>
+                    </div>
+                </x-slot:header>
+
+                @forelse ($recentReviews as $review)
+                    <article class="border-b border-slate-100 py-3 last:border-0">
+                        <p class="font-semibold text-slate-900">{{ $review->student?->name ?? 'Student unavailable' }}</p>
+                        <p class="mt-1 text-sm text-amber-500">{{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}</p>
+                        @if ($review->review !== null && $review->review !== '')
+                            <p class="mt-2 whitespace-pre-line text-sm text-slate-700">{{ $review->review }}</p>
+                        @endif
+                    </article>
+                @empty
+                    <p class="text-sm text-slate-500">No reviews for this course yet.</p>
+                @endforelse
+            </x-card>
         </div>
 
         <!-- Sidebar Meta Details -->

@@ -36,7 +36,7 @@ return [
             'label' => 'Reviews',
             'route' => 'instructor.courses.reviews.index',
             'active' => 'instructor.courses.reviews.*',
-        ], // Reserved for PBI-09
+        ],
     ],
 
     'student' => [
