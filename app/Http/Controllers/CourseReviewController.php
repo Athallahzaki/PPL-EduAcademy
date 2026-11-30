@@ -24,7 +24,7 @@ class CourseReviewController extends Controller
         ]);
 
         return redirect()->route('student.courses.show', $course)
-            ->with('success', 'Ulasan berhasil ditambahkan.');
+            ->with('success', 'Review submitted successfully.');
     }
 
     public function update(UpdateCourseReviewRequest $request, CourseReview $review): RedirectResponse
@@ -34,7 +34,7 @@ class CourseReviewController extends Controller
         $review->update($request->safe()->only(['rating', 'review']));
 
         return redirect()->route('student.courses.show', $review->course_id)
-            ->with('success', 'Ulasan berhasil diperbarui.');
+            ->with('success', 'Review updated successfully.');
     }
 
     public function destroy(CourseReview $review): RedirectResponse
@@ -45,7 +45,7 @@ class CourseReviewController extends Controller
         $review->delete();
 
         return redirect()->route('student.courses.show', $courseId)
-            ->with('success', 'Ulasan berhasil dihapus.');
+            ->with('success', 'Review deleted successfully.');
     }
 
     public function instructorIndex(Course $course): View
@@ -78,6 +78,6 @@ class CourseReviewController extends Controller
         $review->delete();
 
         return redirect()->route('admin.reviews.index')
-            ->with('success', 'Ulasan berhasil dihapus.');
+            ->with('success', 'Review deleted successfully.');
     }
 }

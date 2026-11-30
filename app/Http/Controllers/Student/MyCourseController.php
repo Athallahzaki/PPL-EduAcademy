@@ -42,9 +42,10 @@ class MyCourseController extends Controller
         $course->loadAvg('reviews', 'rating');
         $ownReview = $course->reviews()->where('student_id', $request->user()->id)->first();
         $reviews = $course->reviews()
+            ->where('student_id', '!=', $request->user()->id)
             ->with('student')
             ->latest()
-            ->paginate(5, ['*'], 'reviews_page');
+            ->get();
 
         // Compact outline for student overview (§7.3)
         $publishedModules = $course->modules()
