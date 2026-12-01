@@ -74,6 +74,16 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::patch('courses/{course}/modules/{module}/chapters/{chapter}/move', [Instructor\ChapterController::class, 'move'])->name('courses.modules.chapters.move');
         Route::patch('courses/{course}/modules/{module}/chapters/{chapter}/publish', [Instructor\ChapterController::class, 'publish'])->name('courses.modules.chapters.publish');
 
+        // Assignments Management (PBI-13)
+        Route::resource('courses.modules.assignments', Instructor\AssignmentController::class)->only(['create', 'store'])->scoped();
+        Route::resource('courses.assignments', Instructor\AssignmentController::class)->only(['index', 'show', 'edit', 'update', 'destroy'])->scoped();
+        Route::patch('courses/{course}/assignments/{assignment}/publish', [Instructor\AssignmentController::class, 'publish'])->name('courses.assignments.publish');
+
+        Route::get('courses/{course}/assignments/{assignment}/submissions/{submission}', [Instructor\SubmissionController::class, 'show'])->name('courses.assignments.submissions.show');
+        Route::put('courses/{course}/assignments/{assignment}/submissions/{submission}/grade', [Instructor\SubmissionController::class, 'grade'])->name('courses.assignments.submissions.grade');
+        Route::post('courses/{course}/assignments/{assignment}/submissions/{submission}/reopen', [Instructor\SubmissionController::class, 'reopen'])->name('courses.assignments.submissions.reopen');
+        Route::get('courses/{course}/assignments/{assignment}/submissions/{submission}/download', [Instructor\SubmissionController::class, 'download'])->name('courses.assignments.submissions.download');
+
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
     });
 
