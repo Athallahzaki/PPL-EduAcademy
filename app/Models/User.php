@@ -119,6 +119,22 @@ class User extends Authenticatable
     }
 
     /**
+     * Moderation reports submitted by this user.
+     */
+    public function moderationReports(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ModerationReport::class, 'reported_by');
+    }
+
+    /**
+     * Moderation reports reviewed by this admin user.
+     */
+    public function reviewedReports(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ModerationReport::class, 'reviewed_by');
+    }
+
+    /**
      * Determine if the student is enrolled in a given course.
      */
     public function isEnrolledIn(Course|int $course): bool

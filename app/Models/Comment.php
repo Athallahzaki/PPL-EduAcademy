@@ -54,6 +54,14 @@ class Comment extends Model
     }
 
     /**
+     * Moderation reports targeting this comment.
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(ModerationReport::class, 'comment_id');
+    }
+
+    /**
      * Check if this comment is a top-level (root) comment.
      */
     public function isRoot(): bool
