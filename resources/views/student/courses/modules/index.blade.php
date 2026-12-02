@@ -82,6 +82,48 @@
                                 @endforeach
                             </div>
                         @endif
+
+                        {{-- Assignments in Module (§8.5) --}}
+                        @if($module->assignments->isNotEmpty())
+                            <div class="p-4 sm:p-5 border-t border-gray-100 bg-gray-50/50">
+                                <h4 class="text-xs font-bold text-gray-600 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                                    </svg>
+                                    Module Assignments
+                                </h4>
+
+                                <div class="divide-y divide-gray-100 border border-gray-200 rounded-lg overflow-hidden bg-white">
+                                    @foreach($module->assignments as $assign)
+                                        @php
+                                            $assignStatus = $assign->statusFor(auth()->user());
+                                        @endphp
+                                        <a href="{{ route('student.courses.assignments.show', [$course, $assign]) }}"
+                                            class="p-3 sm:px-4 flex items-center justify-between gap-3 hover:bg-indigo-50/50 transition-colors group">
+                                            <div class="space-y-0.5 min-w-0">
+                                                <div class="flex items-center gap-2 flex-wrap">
+                                                    <x-submission-type-badge :type="$assign->submission_type" />
+                                                    <span class="text-sm font-semibold text-gray-900 group-hover:text-indigo-600 truncate">
+                                                        {{ $assign->title }}
+                                                    </span>
+                                                    <x-assignment-status-badge :status="$assignStatus" />
+                                                </div>
+                                                <div class="text-[11px] text-gray-500">
+                                                    <x-due-date :due-at="$assign->due_at" />
+                                                </div>
+                                            </div>
+
+                                            <div class="flex items-center gap-1 text-xs text-gray-400 group-hover:text-indigo-600 shrink-0">
+                                                <span>{{ $assignStatus->isSubmitted() ? 'View' : 'Open' }}</span>
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                                </svg>
+                                            </div>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 @endforeach
             </div>

@@ -99,6 +99,13 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::put('reviews/{review}', [CourseReviewController::class, 'update'])->name('reviews.update');
         Route::delete('reviews/{review}', [CourseReviewController::class, 'destroy'])->name('reviews.destroy');
 
+        // Student Assignments (PBI-13)
+        Route::get('assignments', [Student\AssignmentController::class, 'overview'])->name('assignments.index');
+        Route::get('courses/{course}/assignments', [Student\AssignmentController::class, 'index'])->name('courses.assignments.index');
+        Route::get('courses/{course}/assignments/{assignment}', [Student\AssignmentController::class, 'show'])->name('courses.assignments.show');
+        Route::post('courses/{course}/assignments/{assignment}/submission', [Student\SubmissionController::class, 'store'])->name('courses.assignments.submission.store');
+        Route::get('courses/{course}/assignments/{assignment}/submission/download', [Student\SubmissionController::class, 'download'])->name('courses.assignments.submission.download');
+
         // Course Content & Reader (PBI-12)
         Route::get('courses/{course}/content', [Student\CourseContentController::class, 'index'])->name('courses.modules.index');
         Route::get('courses/{course}/modules/{module}/chapters/{chapter}', [Student\CourseContentController::class, 'chapter'])
