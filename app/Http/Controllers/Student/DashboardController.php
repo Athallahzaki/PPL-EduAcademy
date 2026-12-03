@@ -39,6 +39,15 @@ class DashboardController extends Controller
             ->take(3)
             ->get();
 
-        return view('student.dashboard', compact('announcements', 'recentCourses', 'recentThreads'));
+        // PBI-13: Upcoming deadlines (up to 5 visible assignments with no submission and due_at >= now) (§8.5)
+        $upcomingAssignments = \App\Models\Assignment::visibleToStudent($student)
+            ->whereDoesntHave('submissions', fn ($q) => $q->where('student_id', $student->id))
+            ->where('due_at', '>=', now())
+            ->with(['module.course'])
+            ->orderBy('due_at')
+            ->take(5)
+            ->get();
+
+        return view('student.dashboard', compact('announcements', 'recentCourses', 'recentThreads', 'upcomingAssignments'));
     }
 }

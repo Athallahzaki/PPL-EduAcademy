@@ -29,6 +29,62 @@
             </div>
         </div>
 
+        <!-- PBI-13: Upcoming Deadlines Card (§8.5) -->
+        <div class="space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                        <svg class="h-5 w-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Upcoming Deadlines</span>
+                    </h2>
+                    <p class="text-xs text-gray-500">Pending coursework across your enrolled classes.</p>
+                </div>
+
+                <a href="{{ route('student.assignments.index', ['filter' => 'todo']) }}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+                    View all assignments &rarr;
+                </a>
+            </div>
+
+            @if(isset($upcomingAssignments) && $upcomingAssignments->isNotEmpty())
+                <div class="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden divide-y divide-gray-100">
+                    @foreach($upcomingAssignments as $assign)
+                        <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50/75 transition-colors">
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                                        {{ $assign->module->course->title }}
+                                    </span>
+                                    <h3 class="text-sm font-bold text-gray-900 truncate">{{ $assign->title }}</h3>
+                                    <x-submission-type-badge :type="$assign->submission_type" />
+                                </div>
+                                <div class="text-[11px] text-gray-500">
+                                    <x-due-date :due-at="$assign->due_at" />
+                                </div>
+                            </div>
+
+                            <div>
+                                <a href="{{ route('student.courses.assignments.show', [$assign->module->course, $assign]) }}"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors shrink-0">
+                                    <span>Submit</span>
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <x-empty-state
+                    title="No upcoming deadlines"
+                    description="You have no pending assignments due soon."
+                    icon="clipboard-list"
+                />
+            @endif
+        </div>
+
         <!-- Continue Learning Section (§9) -->
         <div class="space-y-4">
             <div class="flex items-center justify-between">

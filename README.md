@@ -168,13 +168,23 @@ php vendor/phpunit/phpunit/phpunit
 
 ### Sprint 3 (Part 1): PBI-12 Modules & Chapters
 
-#### PBI-12 Curriculum Modules & Chapters
-- **Curriculum Architecture**: Two-level structure under courses: **Course → Module → Chapter**. Modules serve as thematic grouping units, and Chapters contain the actual text or video materials.
-- **Chapter Content Types**:
-  - `text`: Written in Markdown, rendered safely via `App\Support\MarkdownRenderer` using Laravel's CommonMark with `html_input => 'strip'`, `allow_unsafe_links => false`, and `ExternalLinkExtension` (external links get `target="_blank"` and `rel="noopener noreferrer nofollow"`).
-  - `video`: URL-based video lessons. YouTube (standard, youtu.be, shorts, embed) and Vimeo URLs are parsed server-side by `App\Support\VideoEmbed` and embedded cleanly using extracted IDs only (no raw URLs reach iframe `src`). Other valid URLs render as external link buttons. Video chapters also support optional Markdown lesson notes.
-- **Positioning & Ordering**: Reordering via Up/Down controls backed by the `App\Models\Concerns\HasPosition` trait. Positions are maintained 1..n contiguous within their parent; deleting an item automatically re-numbers remaining siblings inside database transactions.
-- **Draft & Publish Visibility**: Items default to draft status (`is_published = false`). A chapter is visible to enrolled students only when both the chapter and its parent module are published (`isVisibleToStudents()`). Instructors can preview draft chapters at any time.
-- **Student Reader Experience**: Enrolled students view published course content through the **Content** tab, with a **Start Learning** quick action, sanitized Markdown rendering, and contiguous **Previous / Next** chapter navigation that traverses module boundaries while skipping hidden drafts.
-- **PBI-13 Integration Hook**: `Module::canBeDeleted()` and `deletionBlockedReason()` provide non-breaking extension points for PBI-13 to prevent deleting modules with student submissions.
+- **PBI-12 Curriculum Modules & Chapters**:
+  - Curriculum is two-level under classes: **Course → Module → Chapter**. Modules serve as thematic grouping units, and Chapters contain the actual text or video materials.
+  - Text chapters use Markdown rendered safely via `App\Support\MarkdownRenderer` (CommonMark with `html_input => 'strip'`, `allow_unsafe_links => false`, and `ExternalLinkExtension`). Video chapters embed YouTube/Vimeo URLs using extracted video IDs only.
+  - Reordering supported via Up/Down controls backed by the `HasPosition` concern with contiguous 1..n renumbering.
+  - Draft by default (`is_published = false`); items visible to students only if both the item and its parent module are published.
+
+#### PBI-13 Assignments (Tugas Belajar)
+- **Module-Attached Assignments**: Assignments belong directly to modules (`assignments.module_id`). Instructors define instructions, a required due date, maximum score (default 100), and accepted submission type (`file`, `text`, or `both`).
+- **Student Submissions**:
+  - Allowed file types: `pdf, doc, docx, ppt, pptx, xls, xlsx, txt, zip, jpg, jpeg, png` up to **5 MB**.
+  - Student work is stored on the **private disk** (`storage/app/private` or local disk) using random hashes. Original client filenames are sanitized for display and attachment downloads.
+  - Resubmission is permitted until the assignment is graded; a new file replaces the previous file without leaving orphaned files.
+  - Late submissions are accepted and flagged "Late" based on calculated time (`submitted_at > due_at`).
+  - Graded submissions are locked; instructors can reopen a submission to allow student revision.
+  - New submissions are blocked on archived classes.
+- **Grading & Roster**: Instructors manage coursework through the **Assignments** hub tab, filter the student roster (All, Missing, Submitted, Graded), download files, and award scores (0..`max_score`) with feedback.
+- **Cross-Class Overview & Deadlines**: Students track coursework across all enrolled classes via the **Assignments & Quizzes** sidebar route (`student.assignments.index`) and see an **Upcoming Deadlines** card on their dashboard.
+- **PHP Environment Limits**: To support 5 MB coursework uploads smoothly, ensure `upload_max_filesize=10M` and `post_max_size=12M` in your `php.ini`.
+
 
