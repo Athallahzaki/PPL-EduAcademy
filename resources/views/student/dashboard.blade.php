@@ -123,6 +123,91 @@ Browse Course Catalog
             @endif
         </div>
 
+        <!-- PBI-02: Scholarship Tracker & Open Programs -->
+        <div class="space-y-4 pt-4 border-t border-gray-200/80">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                        <x-icon name="academic-cap" class="h-5 w-5 text-indigo-600" />
+                        <span>Scholarships &amp; Application Status</span>
+                    </h2>
+                    <p class="text-xs text-gray-500">Track your submitted applications or apply to open scholarship programs.</p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <x-button :href="route('student.scholarships.index', ['tab' => 'applications'])" variant="secondary" size="sm">
+                        My Applications
+                    </x-button>
+                    <x-button :href="route('student.scholarships.index')" size="sm">
+                        Explore Scholarships &rarr;
+                    </x-button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <x-card>
+                    <x-slot:header>
+                        <h3 class="text-sm font-semibold text-gray-900">Your Scholarship Applications</h3>
+                    </x-slot:header>
+
+                    @if ($scholarshipApplications->isNotEmpty())
+                        <div class="divide-y divide-gray-100 text-xs">
+                            @foreach ($scholarshipApplications as $application)
+                                <div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                                    <div class="min-w-0">
+                                        <p class="font-semibold text-gray-900 truncate">
+                                            {{ $application->scholarship?->title ?? 'Scholarship Program' }}
+                                        </p>
+                                        <p class="mt-0.5 text-gray-500">
+                                            Applied {{ $application->applied_at->format('M d, Y') }}
+                                        </p>
+                                    </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <x-badge :variant="$application->status->badgeColor()">
+                                            {{ $application->status->label() }}
+                                        </x-badge>
+                                        @if ($application->scholarship)
+                                            <a href="{{ route('student.scholarships.show', $application->scholarship) }}" class="font-semibold text-indigo-600 hover:underline">
+                                                Details
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="text-xs text-gray-500">You have not submitted any scholarship applications yet.</p>
+                    @endif
+                </x-card>
+
+                <x-card>
+                    <x-slot:header>
+                        <h3 class="text-sm font-semibold text-gray-900">Recommended Open Scholarships</h3>
+                    </x-slot:header>
+
+                    @if ($openScholarships->isNotEmpty())
+                        <div class="divide-y divide-gray-100 text-xs">
+                            @foreach ($openScholarships as $scholarship)
+                                <div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                                    <div class="min-w-0">
+                                        <p class="font-semibold text-gray-900 truncate">{{ $scholarship->title }}</p>
+                                        <p class="mt-0.5 text-gray-500">
+                                            Quota: {{ number_format($scholarship->remainingQuota()) }} seats left &bull; Due {{ $scholarship->deadline->format('M d, Y') }}
+                                        </p>
+                                    </div>
+                                    <x-button :href="route('student.scholarships.show', $scholarship)" size="sm" variant="secondary">
+                                        Apply
+                                    </x-button>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="text-xs text-gray-500">No open scholarships available at the moment.</p>
+                    @endif
+                </x-card>
+            </div>
+        </div>
+
         <!-- PBI-14: Diskusi Forum Populer (Mockup Bab 5.3 No 10) -->
         <div class="space-y-4 pt-4 border-t border-gray-200/80">
             <div class="flex items-center justify-between flex-wrap gap-2">

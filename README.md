@@ -188,3 +188,7 @@ php vendor/phpunit/phpunit/phpunit
 - **PHP Environment Limits**: To support 5 MB coursework uploads smoothly, ensure `upload_max_filesize=10M` and `post_max_size=12M` in your `php.ini`.
 
 
+### Sprint 3: PBI-02 Scholarship Registration & Selection
+- **Student Portal (`/student/scholarships`)**: Students browse published scholarships, view eligibility requirements and remaining seat quotas, submit applications by uploading requirement documents (PDF/JPG/PNG up to 5 MB stored on the private `local` disk under `scholarship-documents`), update or withdraw `pending` applications, download their uploaded files, and track validation status (`pending`, `approved`, `rejected`) in **My Applications** and on the student dashboard.
+- **Admin Validation Queue (`/admin/scholarship-validations`)**: Admins filter applications by status or scholarship program, search by applicant or title, download submitted requirement documents, and validate applications as `approved` or `rejected` with optional validation notes (enforcing scholarship recipient quota on approval). Authorization is enforced by `ScholarshipPolicy` and `ScholarshipApplicationPolicy`.
+

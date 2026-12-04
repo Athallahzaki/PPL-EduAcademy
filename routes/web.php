@@ -44,6 +44,10 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::resource('announcements', AnnouncementController::class)->except('show');
         Route::resource('scholarships', Admin\ScholarshipController::class);
         Route::post('scholarships/{id}/restore', [Admin\ScholarshipController::class, 'restore'])->name('scholarships.restore');
+        Route::get('scholarship-validations', [Admin\ScholarshipValidationController::class, 'index'])->name('scholarship-validations.index');
+        Route::get('scholarship-validations/{application}', [Admin\ScholarshipValidationController::class, 'show'])->name('scholarship-validations.show');
+        Route::patch('scholarship-validations/{application}', [Admin\ScholarshipValidationController::class, 'update'])->name('scholarship-validations.update');
+        Route::get('scholarship-validations/{application}/document', [Admin\ScholarshipValidationController::class, 'downloadDocument'])->name('scholarship-validations.document');
         Route::resource('users', Admin\UserController::class);
         Route::patch('users/{user}/status', [Admin\UserStatusController::class, 'update'])->name('users.status');
         Route::post('users/{user}/reset-password', Admin\UserPasswordResetController::class)->name('users.reset-password');
@@ -110,6 +114,14 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::get('courses/{course}/content', [Student\CourseContentController::class, 'index'])->name('courses.modules.index');
         Route::get('courses/{course}/modules/{module}/chapters/{chapter}', [Student\CourseContentController::class, 'chapter'])
             ->scopeBindings()->name('courses.modules.chapters.show');
+
+        // Scholarships & Applications (PBI-02)
+        Route::get('scholarships', [Student\ScholarshipController::class, 'index'])->name('scholarships.index');
+        Route::get('scholarships/{scholarship}', [Student\ScholarshipController::class, 'show'])->name('scholarships.show');
+        Route::post('scholarships/{scholarship}/apply', [Student\ScholarshipApplicationController::class, 'store'])->name('scholarships.applications.store');
+        Route::put('scholarship-applications/{application}', [Student\ScholarshipApplicationController::class, 'update'])->name('scholarships.applications.update');
+        Route::delete('scholarship-applications/{application}', [Student\ScholarshipApplicationController::class, 'destroy'])->name('scholarships.applications.destroy');
+        Route::get('scholarship-applications/{application}/document', [Student\ScholarshipApplicationController::class, 'downloadDocument'])->name('scholarships.applications.document');
 
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
     });
