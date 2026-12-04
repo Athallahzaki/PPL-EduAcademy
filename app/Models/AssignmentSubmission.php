@@ -18,7 +18,15 @@ class AssignmentSubmission extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'assignment_id',
+        'student_id',
+        'file_path',
+        'original_filename',
         'answer_text',
+        'submitted_at',
+        'score',
+        'feedback',
+        'graded_at',
     ];
 
     /**

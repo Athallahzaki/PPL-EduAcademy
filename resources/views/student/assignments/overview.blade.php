@@ -1,4 +1,4 @@
-<x-app-layout title="Assignments & Quizzes">
+<x-layouts.app title="Assignments & Quizzes">
     <div class="space-y-6">
         {{-- Header Bar --}}
         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -122,4 +122,4 @@
             </div>
         @endif
     </div>
-</x-app-layout>
+</x-layouts.app>
