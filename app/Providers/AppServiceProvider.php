@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Models\Scholarship;
+use App\Models\ScholarshipApplication;
 use App\Models\CourseReview;
 use App\Policies\CourseReviewPolicy;
+use App\Policies\ScholarshipApplicationPolicy;
 use App\Policies\ScholarshipPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -30,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(CourseReview::class, CourseReviewPolicy::class);
         Gate::policy(Scholarship::class, ScholarshipPolicy::class);
+        Gate::policy(ScholarshipApplication::class, ScholarshipApplicationPolicy::class);
 
         if ($this->app->isProduction()) {
             URL::forceHttps();

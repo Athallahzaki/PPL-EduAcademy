@@ -154,14 +154,32 @@
                     </div>
                 </div>
 
-                <div class="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-5 text-xs text-indigo-950 space-y-2">
+                <div class="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-5 text-xs text-indigo-950 space-y-3">
                     <div class="flex items-center gap-2 font-bold text-indigo-900">
                         <x-icon name="academic-cap" class="h-4 w-4 text-indigo-600" />
-                        <span>Sprint 3 Integration (PBI-02)</span>
+                        <span>Applications &amp; Selection (PBI-02)</span>
                     </div>
-                    <p class="leading-relaxed text-indigo-800">
-                        This scholarship is ready to connect with <strong>PBI-02: Scholarship Registration & Selection</strong>, where students upload requirement files and admins validate the result.
-                    </p>
+                    <div class="space-y-1.5 text-indigo-900">
+                        <div class="flex items-center justify-between">
+                            <span>Total Applications</span>
+                            <span class="font-bold">{{ $scholarship->applications_count ?? 0 }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span>Pending Review</span>
+                            <span class="font-bold text-amber-700">{{ $scholarship->pending_applications_count ?? 0 }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span>Approved Recipients</span>
+                            <span class="font-bold text-emerald-700">{{ $scholarship->approved_applications_count ?? 0 }} / {{ $scholarship->quota }}</span>
+                        </div>
+                    </div>
+                    <x-button
+                        :href="route('admin.scholarship-validations.index', ['scholarship_id' => $scholarship->id])"
+                        size="sm"
+                        class="w-full"
+                    >
+                        Review Applications &rarr;
+                    </x-button>
                 </div>
             </div>
         </div>

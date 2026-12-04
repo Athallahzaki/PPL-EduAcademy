@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\ScholarshipApplicationStatus;
 use App\Enums\ScholarshipStatus;
 use Database\Factories\ScholarshipFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Scholarship extends Model
@@ -52,6 +54,49 @@ class Scholarship extends Model
     public function admin(): BelongsTo
     {
         return $this->belongsTo(User::class, 'admin_id');
+    }
+
+    /**
+     * All student applications submitted to this scholarship.
+     */
+    public function applications(): HasMany
+    {
+        return $this->hasMany(ScholarshipApplication::class);
+    }
+
+    /**
+     * Approved applications for this scholarship.
+     */
+    public function approvedApplications(): HasMany
+    {
+        return $this->hasMany(ScholarshipApplication::class)
+            ->where('status', ScholarshipApplicationStatus::Approved->value);
+    }
+
+    /**
+     * Remaining recipient seats after accounting for approved applications.
+     */
+    public function remainingQuota(): int
+    {
+        $approvedCount = $this->approved_applications_count ?? $this->approvedApplications()->count();
+
+        return max(0, $this->quota - $approvedCount);
+    }
+
+    /**
+     * Check whether there are still recipient seats available.
+     */
+    public function hasAvailableQuota(): bool
+    {
+        return $this->remainingQuota() > 0;
+    }
+
+    /**
+     * Retrieve a given student's application for this scholarship, if any.
+     */
+    public function applicationFor(User $user): ?ScholarshipApplication
+    {
+        return $this->applications()->where('student_id', $user->id)->first();
     }
 
     /**
