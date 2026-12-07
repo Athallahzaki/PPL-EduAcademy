@@ -44,6 +44,10 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::resource('announcements', AnnouncementController::class)->except('show');
         Route::resource('scholarships', Admin\ScholarshipController::class);
         Route::post('scholarships/{id}/restore', [Admin\ScholarshipController::class, 'restore'])->name('scholarships.restore');
+        Route::get('scholarship-validations', [Admin\ScholarshipValidationController::class, 'index'])->name('scholarship-validations.index');
+        Route::get('scholarship-validations/{application}', [Admin\ScholarshipValidationController::class, 'show'])->name('scholarship-validations.show');
+        Route::patch('scholarship-validations/{application}', [Admin\ScholarshipValidationController::class, 'update'])->name('scholarship-validations.update');
+        Route::get('scholarship-validations/{application}/document', [Admin\ScholarshipValidationController::class, 'downloadDocument'])->name('scholarship-validations.document');
         Route::resource('users', Admin\UserController::class);
         Route::patch('users/{user}/status', [Admin\UserStatusController::class, 'update'])->name('users.status');
         Route::post('users/{user}/reset-password', Admin\UserPasswordResetController::class)->name('users.reset-password');
@@ -79,6 +83,16 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::patch('courses/{course}/modules/{module}/chapters/{chapter}/move', [Instructor\ChapterController::class, 'move'])->name('courses.modules.chapters.move');
         Route::patch('courses/{course}/modules/{module}/chapters/{chapter}/publish', [Instructor\ChapterController::class, 'publish'])->name('courses.modules.chapters.publish');
 
+        // Assignments Management (PBI-13)
+        Route::resource('courses.modules.assignments', Instructor\AssignmentController::class)->only(['create', 'store'])->scoped();
+        Route::resource('courses.assignments', Instructor\AssignmentController::class)->only(['index', 'show', 'edit', 'update', 'destroy'])->scoped();
+        Route::patch('courses/{course}/assignments/{assignment}/publish', [Instructor\AssignmentController::class, 'publish'])->name('courses.assignments.publish');
+
+        Route::get('courses/{course}/assignments/{assignment}/submissions/{submission}', [Instructor\SubmissionController::class, 'show'])->name('courses.assignments.submissions.show');
+        Route::put('courses/{course}/assignments/{assignment}/submissions/{submission}/grade', [Instructor\SubmissionController::class, 'grade'])->name('courses.assignments.submissions.grade');
+        Route::post('courses/{course}/assignments/{assignment}/submissions/{submission}/reopen', [Instructor\SubmissionController::class, 'reopen'])->name('courses.assignments.submissions.reopen');
+        Route::get('courses/{course}/assignments/{assignment}/submissions/{submission}/download', [Instructor\SubmissionController::class, 'download'])->name('courses.assignments.submissions.download');
+
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
     });
 
@@ -94,10 +108,25 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::put('reviews/{review}', [CourseReviewController::class, 'update'])->name('reviews.update');
         Route::delete('reviews/{review}', [CourseReviewController::class, 'destroy'])->name('reviews.destroy');
 
+        // Student Assignments (PBI-13)
+        Route::get('assignments', [Student\AssignmentController::class, 'overview'])->name('assignments.index');
+        Route::get('courses/{course}/assignments', [Student\AssignmentController::class, 'index'])->name('courses.assignments.index');
+        Route::get('courses/{course}/assignments/{assignment}', [Student\AssignmentController::class, 'show'])->name('courses.assignments.show');
+        Route::post('courses/{course}/assignments/{assignment}/submission', [Student\SubmissionController::class, 'store'])->name('courses.assignments.submission.store');
+        Route::get('courses/{course}/assignments/{assignment}/submission/download', [Student\SubmissionController::class, 'download'])->name('courses.assignments.submission.download');
+
         // Course Content & Reader (PBI-12)
         Route::get('courses/{course}/content', [Student\CourseContentController::class, 'index'])->name('courses.modules.index');
         Route::get('courses/{course}/modules/{module}/chapters/{chapter}', [Student\CourseContentController::class, 'chapter'])
             ->scopeBindings()->name('courses.modules.chapters.show');
+
+        // Scholarships & Applications (PBI-02)
+        Route::get('scholarships', [Student\ScholarshipController::class, 'index'])->name('scholarships.index');
+        Route::get('scholarships/{scholarship}', [Student\ScholarshipController::class, 'show'])->name('scholarships.show');
+        Route::post('scholarships/{scholarship}/apply', [Student\ScholarshipApplicationController::class, 'store'])->name('scholarships.applications.store');
+        Route::put('scholarship-applications/{application}', [Student\ScholarshipApplicationController::class, 'update'])->name('scholarships.applications.update');
+        Route::delete('scholarship-applications/{application}', [Student\ScholarshipApplicationController::class, 'destroy'])->name('scholarships.applications.destroy');
+        Route::get('scholarship-applications/{application}/document', [Student\ScholarshipApplicationController::class, 'downloadDocument'])->name('scholarships.applications.document');
 
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
     });

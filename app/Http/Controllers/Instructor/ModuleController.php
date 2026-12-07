@@ -22,11 +22,16 @@ class ModuleController extends Controller
         Gate::authorize('manage', $course);
 
         $modules = $course->modules()
-            ->with(['chapters' => fn ($q) => $q->orderBy('position')])
+            ->with([
+                'chapters' => fn ($q) => $q->orderBy('position'),
+                'assignments' => fn ($q) => $q->withCount('submissions')->orderBy('due_at'),
+            ])
             ->orderBy('position')
             ->get();
 
-        return view('instructor.modules.index', compact('course', 'modules'));
+        $enrolledStudentsCount = $course->enrollments()->count();
+
+        return view('instructor.modules.index', compact('course', 'modules', 'enrolledStudentsCount'));
     }
 
     /**

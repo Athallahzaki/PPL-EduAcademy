@@ -87,7 +87,13 @@ class ScholarshipController extends Controller
     {
         Gate::authorize('view', $scholarship);
 
-        $scholarship->load('admin:id,name,email');
+        $scholarship->load('admin:id,name,email')
+            ->loadCount([
+                'applications',
+                'approvedApplications',
+                'applications as pending_applications_count' => fn ($q) => $q->where('status', \App\Enums\ScholarshipApplicationStatus::Pending->value),
+                'applications as rejected_applications_count' => fn ($q) => $q->where('status', \App\Enums\ScholarshipApplicationStatus::Rejected->value),
+            ]);
 
         return view('admin.scholarships.show', compact('scholarship'));
     }

@@ -19,10 +19,15 @@ class CourseContentController extends Controller
     {
         Gate::authorize('access', $course);
 
-        // Constrained eager loading: published modules and their published chapters only
+        // Constrained eager loading: published modules, published chapters, and published assignments with student submissions
         $modules = $course->modules()
             ->published()
-            ->with(['chapters' => fn ($q) => $q->published()->orderBy('position')])
+            ->with([
+                'chapters' => fn ($q) => $q->published()->orderBy('position'),
+                'assignments' => fn ($q) => $q->published()
+                    ->with(['submissions' => fn ($sq) => $sq->where('student_id', $request->user()->id)])
+                    ->orderBy('due_at'),
+            ])
             ->orderBy('position')
             ->get();
 

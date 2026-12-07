@@ -22,6 +22,13 @@
                     Scholarship Info ({{ $publishedScholarships }})
                 </a>
                 <a
+                    href="{{ route('admin.scholarship-validations.index', ['status' => 'pending']) }}"
+                    class="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-4 py-2.5 text-sm font-semibold text-white border border-white/20 transition-colors"
+                >
+                    <x-icon name="clipboard-check" class="h-4 w-4 text-white" />
+                    Scholarship Validation ({{ $pendingScholarshipApplications }})
+                </a>
+                <a
                     href="{{ route('forum.threads.index') }}"
                     class="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-4 py-2.5 text-sm font-semibold text-white border border-white/20 transition-colors"
                 >
@@ -201,12 +208,53 @@
                         <x-badge variant="active">Operational</x-badge>
                     </div>
                     <div class="flex items-center justify-between py-1">
-                        <span><strong>PBI-02:</strong> Scholarship Registration & Selection</span>
-                        <x-badge variant="pending">Sprint 3</x-badge>
+                        <span><strong>PBI-02:</strong> Scholarship Registration &amp; Selection</span>
+                        <x-badge variant="active">Operational</x-badge>
                     </div>
                 </div>
             </x-card>
         </div>
+
+        <!-- Pending Scholarship Applications Queue -->
+        <x-card>
+            <x-slot:header>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-900">Scholarship Applications Pending Validation</h3>
+                        <p class="text-xs text-gray-500">Total applications: {{ $totalScholarshipApplications }} ({{ $pendingScholarshipApplications }} awaiting review)</p>
+                    </div>
+                    <x-button :href="route('admin.scholarship-validations.index')" variant="secondary" size="sm">
+                        Open Validation Queue &rarr;
+                    </x-button>
+                </div>
+            </x-slot:header>
+
+            @if ($recentPendingApplications->isNotEmpty())
+                <div class="divide-y divide-gray-100 text-xs">
+                    @foreach ($recentPendingApplications as $application)
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-gray-900">
+                                    {{ $application->student?->name }}
+                                    <span class="font-normal text-gray-500">({{ $application->student?->email }})</span>
+                                </p>
+                                <p class="mt-0.5 text-gray-600 truncate">
+                                    {{ $application->scholarship?->title }} &bull; Applied {{ $application->applied_at->diffForHumans() }}
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <x-badge variant="pending">Pending</x-badge>
+                                <x-button :href="route('admin.scholarship-validations.show', $application)" size="sm" variant="secondary">
+                                    Review
+                                </x-button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <p class="text-xs text-gray-500">No scholarship applications are currently waiting for validation.</p>
+            @endif
+        </x-card>
     </div>
 </x-layouts.app>
 

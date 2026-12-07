@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\DiscussionThread;
+use App\Models\Scholarship;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -31,6 +32,24 @@ class DashboardController extends Controller
             ->take(3)
             ->get();
 
+        // PBI-02: Student scholarship application status tracker & open scholarship recommendations
+        $scholarshipApplications = $student->scholarshipApplications()
+            ->with('scholarship:id,title,deadline,status')
+            ->latest('applied_at')
+            ->take(3)
+            ->get();
+
+        $openScholarships = Scholarship::query()
+            ->active()
+            ->where(function ($sub) {
+                $sub->whereNull('start_date')
+                    ->orWhereDate('start_date', '<=', today());
+            })
+            ->withCount('approvedApplications')
+            ->orderBy('deadline')
+            ->take(3)
+            ->get();
+
         // PBI-14 & PBI-15: Forum Diskusi Terbaru
         $recentThreads = DiscussionThread::query()
             ->with(['user', 'subject'])
@@ -39,6 +58,22 @@ class DashboardController extends Controller
             ->take(3)
             ->get();
 
-        return view('student.dashboard', compact('announcements', 'recentCourses', 'recentThreads'));
+        // PBI-13: Upcoming deadlines (up to 5 visible assignments with no submission and due_at >= now) (§8.5)
+        $upcomingAssignments = \App\Models\Assignment::visibleToStudent($student)
+            ->whereDoesntHave('submissions', fn ($q) => $q->where('student_id', $student->id))
+            ->where('due_at', '>=', now())
+            ->with(['module.course'])
+            ->orderBy('due_at')
+            ->take(5)
+            ->get();
+
+        return view('student.dashboard', compact(
+            'announcements',
+            'recentCourses',
+            'scholarshipApplications',
+            'openScholarships',
+            'recentThreads',
+            'upcomingAssignments'
+        ));
     }
 }

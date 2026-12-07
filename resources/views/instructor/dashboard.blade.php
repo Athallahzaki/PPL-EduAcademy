@@ -37,8 +37,8 @@
             </div>
         </div>
 
-        <!-- Instructor Metric Stat Cards (§9) -->
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
+        <!-- Instructor Metric Stat Cards (§9, PBI-13 §7.7) -->
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <x-stat-card
                 title="Published Classes"
                 :value="$publishedCount"
@@ -63,6 +63,15 @@
                 icon="users"
                 variant="indigo"
                 description="Across all your classes"
+                :link="route('instructor.courses.index')"
+            />
+
+            <x-stat-card
+                title="Awaiting Grading"
+                :value="$awaitingGradingCount ?? 0"
+                icon="clipboard-list"
+                variant="rose"
+                description="Submissions pending review"
                 :link="route('instructor.courses.index')"
             />
         </div>
