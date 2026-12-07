@@ -2,8 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ReportStatus;
 use App\Models\Comment;
 use App\Models\DiscussionThread;
+use App\Models\ModerationReport;
 use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -96,12 +98,43 @@ class ForumSeeder extends Seeder
         );
 
         // 3. Thread 3: Mathematics - Algoritma dan Matematika Diskrit
-        DiscussionThread::firstOrCreate(
+        $thread3 = DiscussionThread::firstOrCreate(
             ['title' => 'Penerapan Teori Graf dan Matematika Diskrit pada Optimasi Jaringan'],
             [
                 'user_id' => $instructor->id,
                 'subject_id' => $math?->id,
                 'content' => "Topik diskusi ini membahas implementasi algoritma Dijkstra dan Bellman-Ford dalam mencari rute terpendek.\n\nDi mana saja rekan-rekan pernah menemukan implementasi konsep ini pada studi kasus nyata selain Google Maps?",
+            ]
+        );
+
+        // Sample moderation reports for demo queue (PBI-16)
+        $admin = User::where('email', 'admin@eduacademy.test')->first()
+            ?? User::where('role', 'admin')->first();
+
+        ModerationReport::firstOrCreate(
+            [
+                'thread_id' => $thread3->id,
+                'comment_id' => null,
+                'reported_by' => $student->id,
+            ],
+            [
+                'reason' => 'Mohon tinjau apakah topik ini perlu dipindahkan ke kategori Pemrograman.',
+                'status' => ReportStatus::Pending,
+            ]
+        );
+
+        ModerationReport::firstOrCreate(
+            [
+                'thread_id' => $thread2->id,
+                'comment_id' => null,
+                'reported_by' => $instructor->id,
+            ],
+            [
+                'reason' => 'Laporan contoh untuk pengujian riwayat moderasi (tidak ditemukan pelanggaran).',
+                'status' => ReportStatus::Dismissed,
+                'reviewed_by' => $admin?->id,
+                'reviewed_at' => $admin ? now() : null,
+                'resolution_note' => 'Topik sudah sesuai kategori dan pedoman komunitas.',
             ]
         );
     }
