@@ -364,4 +364,198 @@ class ModerationReportManagementTest extends TestCase
         $this->assertGreaterThanOrEqual(2, $firstCount);
         $this->assertSame($firstCount, $secondCount);
     }
+
+    public function test_admin_can_view_and_filter_moderation_queue(): void
+    {
+        $admin = User::factory()->admin()->active()->create();
+        $reporter = User::factory()->student()->active()->create(['name' => 'Maya Reporter']);
+        $subject = Subject::factory()->create(['name' => 'Programming']);
+
+        $thread = DiscussionThread::factory()->create([
+            'subject_id' => $subject->id,
+            'title' => 'Suspicious Crypto Offer',
+        ]);
+        $comment = Comment::factory()->create([
+            'thread_id' => $thread->id,
+            'comment' => 'Rude comment example',
+        ]);
+
+        ModerationReport::factory()->create([
+            'thread_id' => $thread->id,
+            'reported_by' => $reporter->id,
+            'reason' => 'Spam link detected',
+            'status' => ReportStatus::Pending,
+        ]);
+        ModerationReport::factory()->forComment($comment)->resolved($admin)->create([
+            'reason' => 'Resolved harassment report',
+        ]);
+        ModerationReport::factory()->dismissed($admin)->create([
+            'reason' => 'Dismissed false report',
+        ]);
+
+        // Unfiltered queue shows chips with counts and no Reset filters link
+        $this->actingAs($admin)
+            ->get(route('admin.moderation.index'))
+            ->assertOk()
+            ->assertSee('Forum Moderation')
+            ->assertSee('All (3)', false)
+            ->assertSee('Pending (1)', false)
+            ->assertSee('Resolved (1)', false)
+            ->assertSee('Dismissed (1)', false)
+            ->assertSee('Suspicious Crypto Offer')
+            ->assertDontSee('Reset filters');
+
+        // Filter by status=pending
+        $this->actingAs($admin)
+            ->get(route('admin.moderation.index', ['status' => 'pending']))
+            ->assertOk()
+            ->assertSee('Spam link detected')
+            ->assertDontSee('Dismissed false report')
+            ->assertSee('Reset filters');
+
+        // Filter by type=comment
+        $this->actingAs($admin)
+            ->get(route('admin.moderation.index', ['type' => 'comment']))
+            ->assertOk()
+            ->assertSee('Rude comment example')
+            ->assertDontSee('Suspicious Crypto Offer');
+
+        // Search by reporter name
+        $this->actingAs($admin)
+            ->get(route('admin.moderation.index', ['q' => 'Maya Reporter']))
+            ->assertOk()
+            ->assertSee('Suspicious Crypto Offer')
+            ->assertDontSee('Dismissed false report');
+    }
+
+    public function test_non_admin_cannot_access_admin_moderation_pages(): void
+    {
+        $student = User::factory()->student()->active()->create();
+        $instructor = User::factory()->instructor()->active()->create();
+        $report = ModerationReport::factory()->create();
+
+        foreach ([$student, $instructor] as $nonAdmin) {
+            $this->actingAs($nonAdmin)
+                ->get(route('admin.moderation.index'))
+                ->assertForbidden();
+
+            $this->actingAs($nonAdmin)
+                ->get(route('admin.moderation.show', $report))
+                ->assertForbidden();
+        }
+    }
+
+    public function test_admin_can_inspect_report_detail_for_active_and_deleted_posts(): void
+    {
+        $admin = User::factory()->admin()->active()->create();
+        $subject = Subject::factory()->create();
+        $thread = DiscussionThread::factory()->create([
+            'subject_id' => $subject->id,
+            'title' => 'Violating Forum Post',
+            'content' => 'Full body of violating post.',
+        ]);
+        $comment = Comment::factory()->create([
+            'thread_id' => $thread->id,
+            'comment' => 'Offensive reply body.',
+        ]);
+
+        $threadReport = ModerationReport::factory()->create([
+            'thread_id' => $thread->id,
+            'reason' => 'Spam content violation.',
+        ]);
+        $commentReport = ModerationReport::factory()->forComment($comment)->create([
+            'reason' => 'Abusive comment violation.',
+        ]);
+
+        // Active pending thread report shows action buttons and original post preview
+        $this->actingAs($admin)
+            ->get(route('admin.moderation.show', $threadReport))
+            ->assertOk()
+            ->assertSee('Violating Forum Post')
+            ->assertSee('Full body of violating post.')
+            ->assertSee('Spam content violation.')
+            ->assertSee('Delete Post &amp; Resolve', false)
+            ->assertSee('Dismiss Report');
+
+        // Active comment report shows comment body
+        $this->actingAs($admin)
+            ->get(route('admin.moderation.show', $commentReport))
+            ->assertOk()
+            ->assertSee('Offensive reply body.')
+            ->assertSee('Abusive comment violation.');
+
+        // Delete thread via moderation action -> detail page still renders deleted post and review outcome
+        $this->actingAs($admin)
+            ->delete(route('admin.moderation.destroy-content', $threadReport), [
+                'resolution_note' => 'Removed for policy breach.',
+            ])
+            ->assertRedirect(route('admin.moderation.index'));
+
+        $this->actingAs($admin)
+            ->get(route('admin.moderation.show', $threadReport))
+            ->assertOk()
+            ->assertSee('Content Deleted')
+            ->assertSee('Removed for policy breach.')
+            ->assertDontSee('Take Moderation Action');
+    }
+
+    public function test_forum_thread_page_shows_report_controls_only_for_other_users_posts_and_marks_reported(): void
+    {
+        $author = User::factory()->student()->active()->create();
+        $viewer = User::factory()->student()->active()->create();
+        $subject = Subject::factory()->create();
+        $thread = DiscussionThread::factory()->create([
+            'user_id' => $author->id,
+            'subject_id' => $subject->id,
+            'title' => 'Community Discussion Topic',
+        ]);
+        $comment = Comment::factory()->create([
+            'thread_id' => $thread->id,
+            'user_id' => $author->id,
+            'comment' => 'Author comment inside thread.',
+        ]);
+
+        // Author should NOT see report form actions for their own thread or comment
+        $this->actingAs($author)
+            ->get(route('forum.threads.show', $thread))
+            ->assertOk()
+            ->assertDontSee(route('forum.threads.reports.store', $thread))
+            ->assertDontSee(route('forum.comments.reports.store', $comment));
+
+        // Another active user sees both thread and comment report forms
+        $this->actingAs($viewer)
+            ->get(route('forum.threads.show', $thread))
+            ->assertOk()
+            ->assertSee(route('forum.threads.reports.store', $thread))
+            ->assertSee(route('forum.comments.reports.store', $comment));
+
+        // Once viewer submits a pending report on the thread, page displays Reported badge instead of form
+        ModerationReport::factory()->create([
+            'thread_id' => $thread->id,
+            'comment_id' => null,
+            'reported_by' => $viewer->id,
+            'status' => ReportStatus::Pending,
+        ]);
+
+        $this->actingAs($viewer)
+            ->get(route('forum.threads.show', $thread))
+            ->assertOk()
+            ->assertSee('Reported')
+            ->assertDontSee(route('forum.threads.reports.store', $thread));
+    }
+
+    public function test_admin_dashboard_displays_pending_moderation_report_count(): void
+    {
+        $admin = User::factory()->admin()->active()->create();
+        ModerationReport::factory()->count(2)->create(['status' => ReportStatus::Pending]);
+        ModerationReport::factory()->resolved($admin)->create();
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Forum Moderation')
+            ->assertSee('Review reported posts');
+
+        $this->assertSame(2, $response->viewData('pendingModerationReports'));
+    }
 }

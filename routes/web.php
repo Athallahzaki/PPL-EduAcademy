@@ -49,6 +49,8 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::post('users/{user}/reset-password', Admin\UserPasswordResetController::class)->name('users.reset-password');
         Route::post('users/{id}/restore', [Admin\UserController::class, 'restore'])->name('users.restore');
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
+        Route::get('moderation', [Admin\ModerationReportController::class, 'index'])->name('moderation.index');
+        Route::get('moderation/{report}', [Admin\ModerationReportController::class, 'show'])->name('moderation.show');
         Route::patch('moderation/{report}/resolve', [Admin\ModerationReportController::class, 'resolve'])->name('moderation.resolve');
         Route::patch('moderation/{report}/dismiss', [Admin\ModerationReportController::class, 'dismiss'])->name('moderation.dismiss');
         Route::delete('moderation/{report}/content', [Admin\ModerationReportController::class, 'destroyContent'])->name('moderation.destroy-content');

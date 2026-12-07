@@ -7,12 +7,74 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\HandleModerationReportRequest;
 use App\Models\ModerationReport;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\View;
 
 class ModerationReportController extends Controller
 {
+    /**
+     * Display the moderation reports queue for administrators.
+     */
+    public function index(Request $request): View
+    {
+        Gate::authorize('viewAny', ModerationReport::class);
+
+        $query = ModerationReport::query()
+            ->with(['reporter', 'reviewer', 'thread.user', 'thread.subject', 'comment.user']);
+
+        if ($request->filled('status')) {
+            $query->status($request->input('status'));
+        }
+
+        if ($request->input('type') === 'thread') {
+            $query->whereNull('comment_id');
+        } elseif ($request->input('type') === 'comment') {
+            $query->whereNotNull('comment_id');
+        }
+
+        if ($request->filled('q')) {
+            $query->search($request->input('q'));
+        }
+
+        $reports = $query->latest('created_at')->paginate(15)->withQueryString();
+
+        $totalCount = ModerationReport::count();
+        $pendingCount = ModerationReport::status(ReportStatus::Pending)->count();
+        $resolvedCount = ModerationReport::status(ReportStatus::Resolved)->count();
+        $dismissedCount = ModerationReport::status(ReportStatus::Dismissed)->count();
+
+        return view('admin.moderation.index', compact(
+            'reports',
+            'totalCount',
+            'pendingCount',
+            'resolvedCount',
+            'dismissedCount'
+        ));
+    }
+
+    /**
+     * Display details of a specific moderation report for review.
+     */
+    public function show(ModerationReport $report): View
+    {
+        Gate::authorize('view', $report);
+
+        $report->load(['reporter', 'reviewer', 'thread.user', 'thread.subject', 'comment.user']);
+
+        $relatedReportsCount = ModerationReport::query()
+            ->when(
+                $report->comment_id !== null,
+                fn ($q) => $q->where('comment_id', $report->comment_id),
+                fn ($q) => $q->where('thread_id', $report->thread_id)->whereNull('comment_id')
+            )
+            ->count();
+
+        return view('admin.moderation.show', compact('report', 'relatedReportsCount'));
+    }
+
     /**
      * Mark a pending moderation report as resolved without deleting content.
      */
