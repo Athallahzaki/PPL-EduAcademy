@@ -38,4 +38,12 @@ class CommentPolicy
 
         return $user->isActive() && $user->id === $comment->user_id;
     }
+
+    /**
+     * Determine whether the user can report the comment for moderation.
+     */
+    public function report(User $user, Comment $comment): bool
+    {
+        return $user->isActive() && $user->id !== $comment->user_id;
+    }
 }

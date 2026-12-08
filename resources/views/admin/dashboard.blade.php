@@ -35,11 +35,18 @@
                     <x-icon name="chat-alt-2" class="h-4 w-4 text-white" />
                     Community Forum
                 </a>
+                <a
+                    href="{{ route('admin.moderation.index') }}"
+                    class="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-4 py-2.5 text-sm font-semibold text-white border border-white/20 transition-colors"
+                >
+                    <x-icon name="flag" class="h-4 w-4 text-white" />
+                    Forum Moderation ({{ $pendingModerationReports }})
+                </a>
             </div>
         </div>
 
         <!-- Metric Stat Cards -->
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <!-- Total Users -->
             <div class="bg-white rounded-xl border border-gray-200/80 p-5 shadow-sm">
                 <div class="flex items-center justify-between">
@@ -111,6 +118,30 @@
                 <p class="mt-3 text-3xl font-bold tracking-tight text-gray-900">{{ $publishedCourses }}</p>
                 <div class="mt-2 text-xs text-gray-500">Published classes in the catalog</div>
             </div>
+
+            <!-- Pending Forum Reports (PBI-16) -->
+            <div class="bg-white rounded-xl border {{ $pendingModerationReports > 0 ? 'border-rose-300 ring-1 ring-rose-300' : 'border-gray-200/80' }} p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold {{ $pendingModerationReports > 0 ? 'text-rose-700' : 'text-gray-500' }} uppercase tracking-wider">
+                        Forum Reports
+                    </p>
+                    <span class="rounded-lg bg-rose-50 p-2 text-rose-600">
+                        <x-icon name="flag" class="h-5 w-5" />
+                    </span>
+                </div>
+                <p class="mt-3 text-3xl font-bold tracking-tight {{ $pendingModerationReports > 0 ? 'text-rose-600' : 'text-gray-900' }}">
+                    {{ $pendingModerationReports }}
+                </p>
+                <div class="mt-2 text-xs">
+                    @if ($pendingModerationReports > 0)
+                        <a href="{{ route('admin.moderation.index', ['status' => 'pending']) }}" class="font-medium text-rose-700 hover:underline">
+                            Review reported posts &rarr;
+                        </a>
+                    @else
+                        <span class="text-gray-500">No pending forum reports</span>
+                    @endif
+                </div>
+            </div>
         </div>
 
         <!-- Overview Content Cards -->
@@ -170,11 +201,11 @@
                     </div>
                     <div class="flex items-center justify-between py-1 border-b border-gray-100">
                         <span><strong>PBI-15:</strong> Threaded Comments & Replies</span>
-                        <x-badge variant="pending">Sprint 3</x-badge>
+                        <x-badge variant="active">Operational</x-badge>
                     </div>
                     <div class="flex items-center justify-between py-1 border-b border-gray-100">
                         <span><strong>PBI-16:</strong> Forum Moderation & Reports</span>
-                        <x-badge variant="pending">Sprint 4</x-badge>
+                        <x-badge variant="active">Operational</x-badge>
                     </div>
                     <div class="flex items-center justify-between py-1">
                         <span><strong>PBI-02:</strong> Scholarship Registration &amp; Selection</span>

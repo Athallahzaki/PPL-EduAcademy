@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Forum\StoreThreadRequest;
 use App\Http\Requests\Forum\UpdateThreadRequest;
 use App\Models\DiscussionThread;
+use App\Models\ModerationReport;
 use App\Models\Subject;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -117,7 +118,28 @@ class ThreadController extends Controller
             },
         ])->loadCount('comments');
 
-        return view('forum.threads.show', compact('thread'));
+        $userId = auth()->id();
+
+        $reportedThread = $userId
+            ? ModerationReport::query()
+                ->where('thread_id', $thread->id)
+                ->whereNull('comment_id')
+                ->where('reported_by', $userId)
+                ->pending()
+                ->exists()
+            : false;
+
+        $reportedCommentIds = $userId
+            ? ModerationReport::query()
+                ->where('thread_id', $thread->id)
+                ->whereNotNull('comment_id')
+                ->where('reported_by', $userId)
+                ->pending()
+                ->pluck('comment_id')
+                ->all()
+            : [];
+
+        return view('forum.threads.show', compact('thread', 'reportedThread', 'reportedCommentIds'));
     }
 
     /**

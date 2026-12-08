@@ -2,6 +2,9 @@
 $currentUser = auth()->user();
 $canUpdateComment = $currentUser && ($currentUser->isAdmin() || $currentUser->id === $comment->user_id);
 $canDeleteComment = $currentUser && ($currentUser->isAdmin() || $currentUser->id === $comment->user_id);
+$canReportComment = $currentUser && $currentUser->can('report', $comment);
+$reportedCommentIds = $reportedCommentIds ?? [];
+$isCommentReported = in_array($comment->id, $reportedCommentIds, true);
 $authorRole = $comment->user?->role ?? \App\Enums\Role::Student;
 $indentClass = $depth > 0 ? 'ml-3 sm:ml-6 pl-3 sm:pl-4 border-l-2 border-indigo-100 mt-3' : '';
 @endphp
@@ -11,7 +14,8 @@ $indentClass = $depth > 0 ? 'ml-3 sm:ml-6 pl-3 sm:pl-4 border-l-2 border-indigo-
     class="{{ $indentClass }} space-y-3"
     x-data="{
         replying: false,
-        editing: false
+        editing: false,
+        reporting: false
     }"
 >
     <div class="bg-white rounded-xl border border-gray-200/80 p-4 sm:p-5 shadow-2xs">
@@ -41,7 +45,7 @@ $indentClass = $depth > 0 ? 'ml-3 sm:ml-6 pl-3 sm:pl-4 border-l-2 border-indigo-
                 @if (auth()->check() && auth()->user()->isActive())
                     <button
                         type="button"
-                        @click="replying = !replying; editing = false"
+                        @click="replying = !replying; editing = false; reporting = false"
                         class="inline-flex items-center gap-1 px-2.5 py-1 text-gray-600 hover:text-indigo-600 font-medium rounded-lg hover:bg-indigo-50/50 transition-colors"
                     >
                         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -51,10 +55,25 @@ $indentClass = $depth > 0 ? 'ml-3 sm:ml-6 pl-3 sm:pl-4 border-l-2 border-indigo-
                     </button>
                 @endif
 
+                @if ($canReportComment)
+                    @if ($isCommentReported)
+                        <x-badge variant="amber" size="sm">Reported</x-badge>
+                    @else
+                        <button
+                            type="button"
+                            @click="reporting = !reporting; replying = false; editing = false"
+                            class="inline-flex items-center gap-1 px-2.5 py-1 text-amber-700 hover:text-amber-800 font-medium rounded-lg hover:bg-amber-50 transition-colors"
+                        >
+                            <x-icon name="flag" class="h-3.5 w-3.5" />
+                            <span>Report</span>
+                        </button>
+                    @endif
+                @endif
+
                 @if ($canUpdateComment)
                     <button
                         type="button"
-                        @click="editing = !editing; replying = false"
+                        @click="editing = !editing; replying = false; reporting = false"
                         class="inline-flex items-center gap-1 px-2.5 py-1 text-gray-600 hover:text-indigo-600 font-medium rounded-lg hover:bg-gray-100 transition-colors"
                     >
                         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -144,13 +163,47 @@ $indentClass = $depth > 0 ? 'ml-3 sm:ml-6 pl-3 sm:pl-4 border-l-2 border-indigo-
                 </div>
             </form>
         </div>
+        <!-- Inline Report Form -->
+        @if ($canReportComment && ! $isCommentReported)
+            <div x-show="reporting" x-cloak class="mt-3 pt-3 border-t border-amber-100 bg-amber-50/50 p-3 rounded-xl">
+                <form method="POST" action="{{ route('forum.comments.reports.store', $comment) }}" class="space-y-3">
+                    @csrf
+                    <div class="flex items-center gap-1.5 text-xs text-amber-800 font-medium">
+                        <x-icon name="flag" class="h-3.5 w-3.5" />
+                        <span>Report comment by <span class="font-bold">{{ $comment->user?->name ?? 'User' }}</span></span>
+                    </div>
+                    <x-textarea
+                        name="reason"
+                        rows="2"
+                        class="w-full text-xs sm:text-sm bg-white"
+                        placeholder="Explain why this comment violates community guidelines..."
+                        minlength="5"
+                        maxlength="1000"
+                        required
+                    ></x-textarea>
+
+                    <div class="flex items-center justify-end gap-2">
+                        <x-button type="button" variant="secondary" size="xs" @click="reporting = false">
+                            Cancel
+                        </x-button>
+                        <x-button type="submit" variant="danger" size="xs">
+                            Submit Report
+                        </x-button>
+                    </div>
+                </form>
+            </div>
+        @endif
     </div>
 
     <!-- Recursive Nested Replies -->
     @if ($comment->replies && $comment->replies->isNotEmpty())
         <div class="space-y-3">
             @foreach ($comment->replies as $nestedReply)
-                @include('forum.threads._comment', ['comment' => $nestedReply, 'depth' => $depth + 1])
+                @include('forum.threads._comment', [
+                    'comment' => $nestedReply,
+                    'depth' => $depth + 1,
+                    'reportedCommentIds' => $reportedCommentIds,
+                ])
             @endforeach
         </div>
     @endif
