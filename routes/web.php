@@ -2,12 +2,12 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AnnouncementController;
-use App\Http\Controllers\CourseReviewController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\CourseReviewController;
 use App\Http\Controllers\Forum;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Instructor;
@@ -93,6 +93,10 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::post('courses/{course}/assignments/{assignment}/submissions/{submission}/reopen', [Instructor\SubmissionController::class, 'reopen'])->name('courses.assignments.submissions.reopen');
         Route::get('courses/{course}/assignments/{assignment}/submissions/{submission}/download', [Instructor\SubmissionController::class, 'download'])->name('courses.assignments.submissions.download');
 
+        // Live Sessions Management (PBI-05)
+        Route::resource('courses.live-sessions', Instructor\LiveSessionController::class)
+            ->except(['show'])->scoped();
+
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
     });
 
@@ -119,6 +123,10 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::get('courses/{course}/content', [Student\CourseContentController::class, 'index'])->name('courses.modules.index');
         Route::get('courses/{course}/modules/{module}/chapters/{chapter}', [Student\CourseContentController::class, 'chapter'])
             ->scopeBindings()->name('courses.modules.chapters.show');
+
+        // Student Live Sessions (PBI-05)
+        Route::get('courses/{course}/live-sessions', [Student\LiveSessionController::class, 'index'])
+            ->name('courses.live-sessions.index');
 
         // Scholarships & Applications (PBI-02)
         Route::get('scholarships', [Student\ScholarshipController::class, 'index'])->name('scholarships.index');
