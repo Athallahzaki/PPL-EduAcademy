@@ -52,7 +52,7 @@ return [
                 'icon' => 'star',
             ],
             [
-                'label' => 'FAQ',
+                'label' => 'Manage FAQ',
                 'route' => 'admin.faqs.index',
                 'active' => 'admin.faqs.*',
                 'icon' => 'question-mark-circle',
