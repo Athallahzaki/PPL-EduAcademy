@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Forum;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\Instructor;
 use App\Http\Controllers\Student;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +42,7 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
     // Admin Area
     Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {
         Route::get('/dashboard', Admin\DashboardController::class)->name('dashboard');
+        Route::resource('faqs', Admin\FaqController::class)->except('show');
         Route::resource('announcements', AnnouncementController::class)->except('show');
         Route::resource('scholarships', Admin\ScholarshipController::class);
         Route::post('scholarships/{id}/restore', [Admin\ScholarshipController::class, 'restore'])->name('scholarships.restore');
@@ -140,4 +142,6 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::post('threads/{thread}/report', [Forum\ModerationReportController::class, 'storeThreadReport'])->name('threads.reports.store');
         Route::post('comments/{comment}/report', [Forum\ModerationReportController::class, 'storeCommentReport'])->name('comments.reports.store');
     });
+
+    Route::get('/help', [HelpCenterController::class, 'index'])->name('help');
 });
