@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\DiscussionThread;
+use App\Models\Event;
 use App\Models\Scholarship;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -50,6 +51,19 @@ class DashboardController extends Controller
             ->take(3)
             ->get();
 
+        // PBI-03: Upcoming public events & student RSVP status
+        $upcomingEvents = Event::query()
+            ->upcoming()
+            ->withCount('activeRegistrations')
+            ->orderBy('start_time')
+            ->take(3)
+            ->get();
+
+        $myEventRsvpIds = $student->eventRegistrations()
+            ->active()
+            ->pluck('event_id')
+            ->all();
+
         // PBI-14 & PBI-15: Forum Diskusi Terbaru
         $recentThreads = DiscussionThread::query()
             ->with(['user', 'subject'])
@@ -63,6 +77,8 @@ class DashboardController extends Controller
             'recentCourses',
             'scholarshipApplications',
             'openScholarships',
+            'upcomingEvents',
+            'myEventRsvpIds',
             'recentThreads'
         ));
     }
