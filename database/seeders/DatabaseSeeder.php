@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             CourseReviewSeeder::class,
             ScholarshipSeeder::class,
             ScholarshipApplicationSeeder::class,
+            EventSeeder::class,
             ForumSeeder::class,
         ]);
     }

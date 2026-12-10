@@ -48,6 +48,10 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::get('scholarship-validations/{application}', [Admin\ScholarshipValidationController::class, 'show'])->name('scholarship-validations.show');
         Route::patch('scholarship-validations/{application}', [Admin\ScholarshipValidationController::class, 'update'])->name('scholarship-validations.update');
         Route::get('scholarship-validations/{application}/document', [Admin\ScholarshipValidationController::class, 'downloadDocument'])->name('scholarship-validations.document');
+        Route::resource('events', Admin\EventController::class);
+        Route::post('events/{id}/restore', [Admin\EventController::class, 'restore'])->name('events.restore');
+        Route::patch('events/{event}/registrations/{registration}', [Admin\EventRegistrationController::class, 'update'])->name('events.registrations.update');
+        Route::delete('events/{event}/registrations/{registration}', [Admin\EventRegistrationController::class, 'destroy'])->name('events.registrations.destroy');
         Route::resource('users', Admin\UserController::class);
         Route::patch('users/{user}/status', [Admin\UserStatusController::class, 'update'])->name('users.status');
         Route::post('users/{user}/reset-password', Admin\UserPasswordResetController::class)->name('users.reset-password');
@@ -127,6 +131,12 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::put('scholarship-applications/{application}', [Student\ScholarshipApplicationController::class, 'update'])->name('scholarships.applications.update');
         Route::delete('scholarship-applications/{application}', [Student\ScholarshipApplicationController::class, 'destroy'])->name('scholarships.applications.destroy');
         Route::get('scholarship-applications/{application}/document', [Student\ScholarshipApplicationController::class, 'downloadDocument'])->name('scholarships.applications.document');
+
+        // Public Events & Webinars RSVP (PBI-03)
+        Route::get('events', [Student\EventController::class, 'index'])->name('events.index');
+        Route::get('events/{event}', [Student\EventController::class, 'show'])->name('events.show');
+        Route::post('events/{event}/rsvp', [Student\EventRsvpController::class, 'store'])->name('events.rsvp.store');
+        Route::delete('events/{event}/rsvp', [Student\EventRsvpController::class, 'destroy'])->name('events.rsvp.destroy');
 
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
     });

@@ -208,6 +208,69 @@ Browse Course Catalog
             </div>
         </div>
 
+        <!-- PBI-03: Upcoming Public Events & Webinars -->
+        <div class="space-y-4 pt-4 border-t border-gray-200/80">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                        <x-icon name="calendar" class="h-5 w-5 text-indigo-600" />
+                        <span>Upcoming Events &amp; Webinars</span>
+                    </h2>
+                    <p class="text-xs text-gray-500">Join public seminars and workshops or manage your confirmed RSVPs.</p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <x-button :href="route('student.events.index', ['tab' => 'rsvps'])" variant="secondary" size="sm">
+                        My RSVPs
+                    </x-button>
+                    <x-button :href="route('student.events.index')" size="sm">
+                        Explore Events &rarr;
+                    </x-button>
+                </div>
+            </div>
+
+            @if ($upcomingEvents->isNotEmpty())
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    @foreach ($upcomingEvents as $event)
+                        @php
+                            $isRegistered = in_array($event->id, $myEventRsvpIds, true);
+                        @endphp
+                        <div class="bg-white rounded-xl border border-gray-200/80 p-4 shadow-2xs hover:border-indigo-200 hover:shadow-xs transition-all flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between text-[11px] mb-2">
+                                    <span class="font-medium text-gray-500">{{ $event->start_time->format('M d, Y H:i') }}</span>
+                                    @if ($isRegistered)
+                                        <x-badge variant="green" size="sm">Confirmed</x-badge>
+                                    @else
+                                        <x-badge variant="indigo" size="sm">Free RSVP</x-badge>
+                                    @endif
+                                </div>
+                                <h4 class="font-bold text-sm text-gray-900 hover:text-indigo-600 line-clamp-2">
+                                    <a href="{{ route('student.events.show', $event) }}">{{ $event->title }}</a>
+                                </h4>
+                                <p class="mt-1 text-xs text-gray-500">
+                                    {{ $event->speaker ? 'Speaker: ' . $event->speaker : ($event->location ?: 'Online Webinar') }}
+                                </p>
+                            </div>
+
+                            <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
+                                <span class="text-gray-500">
+                                    {{ $event->quota ? number_format($event->remainingQuota()) . ' seats left' : 'Open seats' }}
+                                </span>
+                                <a href="{{ route('student.events.show', $event) }}" class="font-semibold text-indigo-600 hover:text-indigo-800">
+                                    {{ $isRegistered ? 'View Details' : 'Register Free' }} &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <div class="rounded-xl border border-dashed border-gray-200 bg-white p-6 text-center text-xs text-gray-500">
+                    No upcoming public events or webinars scheduled right now.
+                </div>
+            @endif
+        </div>
+
         <!-- PBI-14: Diskusi Forum Populer (Mockup Bab 5.3 No 10) -->
         <div class="space-y-4 pt-4 border-t border-gray-200/80">
             <div class="flex items-center justify-between flex-wrap gap-2">

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Announcement;
 use App\Models\Course;
+use App\Models\Event;
 use App\Models\Scholarship;
 use App\Models\Subject;
 use App\Models\User;
@@ -140,6 +141,7 @@ class UiConsistencyTest extends TestCase
     {
         $admin = $this->admin();
         $scholarship = Scholarship::factory()->published()->create();
+        $event = Event::factory()->published()->create();
         $student = User::factory()->student()->active()->create([
             'onboarded_at' => now(),
             'must_change_password' => false,
@@ -155,8 +157,14 @@ class UiConsistencyTest extends TestCase
             [$admin, route('admin.scholarships.show', $scholarship)],
             [$admin, route('admin.scholarships.edit', $scholarship)],
             [$admin, route('admin.scholarship-validations.index')],
+            [$admin, route('admin.events.index')],
+            [$admin, route('admin.events.create')],
+            [$admin, route('admin.events.show', $event)],
+            [$admin, route('admin.events.edit', $event)],
             [$student, route('student.scholarships.index')],
             [$student, route('student.scholarships.show', $scholarship)],
+            [$student, route('student.events.index')],
+            [$student, route('student.events.show', $event)],
             [$student, route('forum.threads.index')],
             [$student, route('forum.threads.create')],
             [$student, route('student.dashboard')],

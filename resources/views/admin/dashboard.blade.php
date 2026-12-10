@@ -29,6 +29,13 @@
                     Scholarship Validation ({{ $pendingScholarshipApplications }})
                 </a>
                 <a
+                    href="{{ route('admin.events.index') }}"
+                    class="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-4 py-2.5 text-sm font-semibold text-white border border-white/20 transition-colors"
+                >
+                    <x-icon name="calendar" class="h-4 w-4 text-white" />
+                    Events &amp; Webinars ({{ $publishedEvents }})
+                </a>
+                <a
                     href="{{ route('forum.threads.index') }}"
                     class="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-4 py-2.5 text-sm font-semibold text-white border border-white/20 transition-colors"
                 >
@@ -207,8 +214,12 @@
                         <span><strong>PBI-16:</strong> Forum Moderation & Reports</span>
                         <x-badge variant="active">Operational</x-badge>
                     </div>
-                    <div class="flex items-center justify-between py-1">
+                    <div class="flex items-center justify-between py-1 border-b border-gray-100">
                         <span><strong>PBI-02:</strong> Scholarship Registration &amp; Selection</span>
+                        <x-badge variant="active">Operational</x-badge>
+                    </div>
+                    <div class="flex items-center justify-between py-1">
+                        <span><strong>PBI-03:</strong> Public Events &amp; Webinars ({{ $totalEventParticipants }} RSVPs)</span>
                         <x-badge variant="active">Operational</x-badge>
                     </div>
                 </div>
