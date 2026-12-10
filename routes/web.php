@@ -57,6 +57,11 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::post('users/{user}/reset-password', Admin\UserPasswordResetController::class)->name('users.reset-password');
         Route::post('users/{id}/restore', [Admin\UserController::class, 'restore'])->name('users.restore');
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
+        Route::get('moderation', [Admin\ModerationReportController::class, 'index'])->name('moderation.index');
+        Route::get('moderation/{report}', [Admin\ModerationReportController::class, 'show'])->name('moderation.show');
+        Route::patch('moderation/{report}/resolve', [Admin\ModerationReportController::class, 'resolve'])->name('moderation.resolve');
+        Route::patch('moderation/{report}/dismiss', [Admin\ModerationReportController::class, 'dismiss'])->name('moderation.dismiss');
+        Route::delete('moderation/{report}/content', [Admin\ModerationReportController::class, 'destroyContent'])->name('moderation.destroy-content');
         Route::get('reviews', [CourseReviewController::class, 'adminIndex'])->name('reviews.index');
         Route::delete('reviews/{review}', [CourseReviewController::class, 'adminDestroy'])->name('reviews.destroy');
     });
@@ -82,6 +87,16 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::patch('courses/{course}/modules/{module}/chapters/{chapter}/move', [Instructor\ChapterController::class, 'move'])->name('courses.modules.chapters.move');
         Route::patch('courses/{course}/modules/{module}/chapters/{chapter}/publish', [Instructor\ChapterController::class, 'publish'])->name('courses.modules.chapters.publish');
 
+        // Assignments Management (PBI-13)
+        Route::resource('courses.modules.assignments', Instructor\AssignmentController::class)->only(['create', 'store'])->scoped();
+        Route::resource('courses.assignments', Instructor\AssignmentController::class)->only(['index', 'show', 'edit', 'update', 'destroy'])->scoped();
+        Route::patch('courses/{course}/assignments/{assignment}/publish', [Instructor\AssignmentController::class, 'publish'])->name('courses.assignments.publish');
+
+        Route::get('courses/{course}/assignments/{assignment}/submissions/{submission}', [Instructor\SubmissionController::class, 'show'])->name('courses.assignments.submissions.show');
+        Route::put('courses/{course}/assignments/{assignment}/submissions/{submission}/grade', [Instructor\SubmissionController::class, 'grade'])->name('courses.assignments.submissions.grade');
+        Route::post('courses/{course}/assignments/{assignment}/submissions/{submission}/reopen', [Instructor\SubmissionController::class, 'reopen'])->name('courses.assignments.submissions.reopen');
+        Route::get('courses/{course}/assignments/{assignment}/submissions/{submission}/download', [Instructor\SubmissionController::class, 'download'])->name('courses.assignments.submissions.download');
+
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
     });
 
@@ -96,6 +111,13 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::post('courses/{course}/reviews', [CourseReviewController::class, 'store'])->name('courses.reviews.store');
         Route::put('reviews/{review}', [CourseReviewController::class, 'update'])->name('reviews.update');
         Route::delete('reviews/{review}', [CourseReviewController::class, 'destroy'])->name('reviews.destroy');
+
+        // Student Assignments (PBI-13)
+        Route::get('assignments', [Student\AssignmentController::class, 'overview'])->name('assignments.index');
+        Route::get('courses/{course}/assignments', [Student\AssignmentController::class, 'index'])->name('courses.assignments.index');
+        Route::get('courses/{course}/assignments/{assignment}', [Student\AssignmentController::class, 'show'])->name('courses.assignments.show');
+        Route::post('courses/{course}/assignments/{assignment}/submission', [Student\SubmissionController::class, 'store'])->name('courses.assignments.submission.store');
+        Route::get('courses/{course}/assignments/{assignment}/submission/download', [Student\SubmissionController::class, 'download'])->name('courses.assignments.submission.download');
 
         // Course Content & Reader (PBI-12)
         Route::get('courses/{course}/content', [Student\CourseContentController::class, 'index'])->name('courses.modules.index');
@@ -119,11 +141,13 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
     });
 
-    // Forum Community Area (PBI-14: Thread/Topik Diskusi, PBI-15: Komentar & Balasan)
+    // Forum Community Area (PBI-14: Thread/Topik Diskusi, PBI-15: Komentar & Balasan, PBI-16: Moderasi)
     Route::prefix('forum')->name('forum.')->group(function () {
         Route::resource('threads', Forum\ThreadController::class);
         Route::post('threads/{thread}/comments', [Forum\CommentController::class, 'store'])->name('threads.comments.store');
         Route::put('comments/{comment}', [Forum\CommentController::class, 'update'])->name('comments.update');
         Route::delete('comments/{comment}', [Forum\CommentController::class, 'destroy'])->name('comments.destroy');
+        Route::post('threads/{thread}/report', [Forum\ModerationReportController::class, 'storeThreadReport'])->name('threads.reports.store');
+        Route::post('comments/{comment}/report', [Forum\ModerationReportController::class, 'storeCommentReport'])->name('comments.reports.store');
     });
 });

@@ -222,5 +222,96 @@
                 @endforeach
             </div>
         @endif
+
+        {{-- Assignments Section (§7.1) --}}
+        <div class="mt-5 pt-4 border-t border-gray-100">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                    <h4 class="text-xs font-bold text-gray-700 uppercase tracking-wider">Module Assignments</h4>
+                    <span class="text-xs text-gray-400">({{ $module->assignments->count() }})</span>
+                </div>
+
+                <a href="{{ route('instructor.courses.modules.assignments.create', [$course, $module]) }}"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded transition-colors">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    Add Assignment
+                </a>
+            </div>
+
+            @if($module->assignments->isEmpty())
+                <div class="p-4 text-center border border-dashed border-gray-200 rounded-lg text-xs text-gray-400">
+                    No assignments created in this module yet.
+                </div>
+            @else
+                <div class="divide-y divide-gray-100 border border-gray-200 rounded-lg overflow-hidden bg-white">
+                    @foreach($module->assignments as $assign)
+                        <div class="p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50/75 transition-colors">
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <x-submission-type-badge :type="$assign->submission_type" />
+
+                                    <a href="{{ route('instructor.courses.assignments.show', [$course, $assign]) }}"
+                                        class="text-sm font-semibold text-gray-900 hover:text-indigo-600 truncate" title="{{ $assign->title }}">
+                                        {{ $assign->title }}
+                                    </a>
+
+                                    @if($assign->is_published)
+                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            Published
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+                                            Draft
+                                        </span>
+                                    @endif
+
+                                    @if($assign->is_published && !$module->is_published)
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                                            Hidden — module draft
+                                        </span>
+                                    @endif
+                                </div>
+
+                                <div class="flex items-center gap-3 text-[11px] text-gray-500">
+                                    <x-due-date :due-at="$assign->due_at" />
+                                    <span>&middot;</span>
+                                    <span>Submissions: <strong>{{ $assign->submissions_count }}</strong></span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 self-end sm:self-auto flex-wrap">
+                                <x-publish-toggle
+                                    :is-published="$assign->is_published"
+                                    :action="route('instructor.courses.assignments.publish', [$course, $assign])"
+                                    label="Assignment"
+                                />
+
+                                <a href="{{ route('instructor.courses.assignments.show', [$course, $assign]) }}"
+                                    class="p-1 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
+                                    title="Open Assignment Roster">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                    </svg>
+                                </a>
+
+                                <a href="{{ route('instructor.courses.assignments.edit', [$course, $assign]) }}"
+                                    class="p-1 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded transition-colors"
+                                    title="Edit Assignment">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
     </div>
 </div>

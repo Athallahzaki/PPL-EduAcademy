@@ -119,6 +119,30 @@ class User extends Authenticatable
     }
 
     /**
+     * Moderation reports submitted by this user.
+     */
+    public function moderationReports(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ModerationReport::class, 'reported_by');
+    }
+
+    /**
+     * Moderation reports reviewed by this admin user.
+     */
+    public function reviewedReports(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ModerationReport::class, 'reviewed_by');
+    }
+
+    /**
+     * Assignment submissions made by this student.
+     */
+    public function submissions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AssignmentSubmission::class, 'student_id');
+    }
+
+    /**
      * Scholarship applications submitted by this student.
      */
     public function scholarshipApplications(): \Illuminate\Database\Eloquent\Relations\HasMany

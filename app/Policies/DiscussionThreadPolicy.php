@@ -54,4 +54,12 @@ class DiscussionThreadPolicy
 
         return $user->isActive() && $user->id === $thread->user_id;
     }
+
+    /**
+     * Determine whether the user can report the thread for moderation.
+     */
+    public function report(User $user, DiscussionThread $thread): bool
+    {
+        return $user->isActive() && $user->id !== $thread->user_id;
+    }
 }

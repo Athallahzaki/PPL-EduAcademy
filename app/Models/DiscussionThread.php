@@ -57,6 +57,14 @@ class DiscussionThread extends Model
     }
 
     /**
+     * Moderation reports targeting this thread.
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(ModerationReport::class, 'thread_id');
+    }
+
+    /**
      * Scope: search by keyword in title, content, or author's name.
      */
     public function scopeSearch(Builder $query, ?string $term): Builder

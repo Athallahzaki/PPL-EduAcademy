@@ -98,6 +98,14 @@ class Course extends Model
     }
 
     /**
+     * Assignments belonging to this course through modules.
+     */
+    public function assignments(): HasManyThrough
+    {
+        return $this->hasManyThrough(Assignment::class, Module::class);
+    }
+
+    /**
      * Enrolled student users.
      */
     public function students(): BelongsToMany

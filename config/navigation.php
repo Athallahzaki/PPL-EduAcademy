@@ -46,6 +46,12 @@ return [
                 'icon' => 'chat-alt-2',
             ],
             [
+                'label' => 'Forum Moderation',
+                'route' => 'admin.moderation.index',
+                'active' => 'admin.moderation.*',
+                'icon' => 'flag',
+            ],
+            [
                 'label' => 'Reviews & Ratings',
                 'route' => 'admin.reviews.index',
                 'active' => 'admin.reviews.*',

@@ -56,6 +56,14 @@ class Module extends Model
     }
 
     /**
+     * Assignments belonging to this module, ordered by due date.
+     */
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(Assignment::class)->orderBy('due_at');
+    }
+
+    /**
      * Scope for published modules.
      */
     public function scopePublished(Builder $query): Builder
@@ -65,19 +73,22 @@ class Module extends Model
 
     /**
      * Deletion safety check hook.
-     * PBI-13 will extend this to check for student submissions.
+     * Blocked if any assignment in this module has student submissions (A-09).
      */
     public function canBeDeleted(): bool
     {
-        return true;
+        return ! $this->assignments()->whereHas('submissions')->exists();
     }
 
     /**
      * Reason why this module cannot be deleted, or null if it can.
-     * PBI-13 will extend this hook.
      */
     public function deletionBlockedReason(): ?string
     {
+        if (! $this->canBeDeleted()) {
+            return 'This module contains assignments with student submissions. Move the assignments to draft instead.';
+        }
+
         return null;
     }
 

@@ -3,6 +3,9 @@
     $currentUser = auth()->user();
     $canUpdateThread = $currentUser && ($currentUser->isAdmin() || $currentUser->id === $thread->user_id);
     $canDeleteThread = $currentUser && ($currentUser->isAdmin() || $currentUser->id === $thread->user_id);
+    $canReportThread = $currentUser && $currentUser->can('report', $thread);
+    $reportedThread = $reportedThread ?? false;
+    $reportedCommentIds = $reportedCommentIds ?? [];
     @endphp
 
     <div class="max-w-4xl mx-auto space-y-6">
@@ -33,8 +36,23 @@
                     </time>
                 </div>
 
-                <!-- Action Buttons (Edit / Delete) -->
+                <!-- Action Buttons (Edit / Delete / Report) -->
                 <div class="flex items-center gap-2">
+                    @if ($canReportThread)
+                        @if ($reportedThread)
+                            <x-badge variant="amber" size="sm">Reported</x-badge>
+                        @else
+                            <button
+                                type="button"
+                                @click="$dispatch('open-modal', 'report-thread-{{ $thread->id }}')"
+                                class="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-1"
+                            >
+                                <x-icon name="flag" class="h-3.5 w-3.5" />
+                                <span>Report</span>
+                            </button>
+                        @endif
+                    @endif
+
                     @if ($canUpdateThread)
                         <x-row-action :href="route('forum.threads.edit', $thread)">Edit Topic</x-row-action>
                     @endif
@@ -135,7 +153,11 @@
             @if ($thread->rootComments && $thread->rootComments->isNotEmpty())
                 <div class="space-y-4">
                     @foreach ($thread->rootComments as $rootComment)
-                        @include('forum.threads._comment', ['comment' => $rootComment, 'depth' => 0])
+                        @include('forum.threads._comment', [
+                            'comment' => $rootComment,
+                            'depth' => 0,
+                            'reportedCommentIds' => $reportedCommentIds,
+                        ])
                     @endforeach
                 </div>
             @else
@@ -146,4 +168,44 @@
             @endif
         </section>
     </div>
+
+    @if ($canReportThread && ! $reportedThread)
+        <x-modal
+            name="report-thread-{{ $thread->id }}"
+            title="Report Discussion Topic"
+            :show="$errors->has('reason') && old('report_target') === 'thread'"
+        >
+            <form method="POST" action="{{ route('forum.threads.reports.store', $thread) }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="report_target" value="thread">
+                <p class="text-xs text-gray-600 leading-relaxed">
+                    Let moderators know why <strong class="text-gray-900">{{ $thread->title }}</strong> violates EduAcademy community guidelines.
+                </p>
+
+                <div>
+                    <x-label for="thread-report-reason" value="Reason for reporting" />
+                    <x-textarea
+                        id="thread-report-reason"
+                        name="reason"
+                        rows="4"
+                        class="mt-1 w-full text-sm"
+                        placeholder="Describe the issue (e.g., spam, offensive language, off-topic content)..."
+                        minlength="5"
+                        maxlength="1000"
+                        required
+                    >{{ old('reason') }}</x-textarea>
+                    <x-input-error :messages="$errors->get('reason')" class="mt-1" />
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                    <x-button type="button" variant="secondary" size="sm" @click="$dispatch('close-modal', 'report-thread-{{ $thread->id }}')">
+                        Cancel
+                    </x-button>
+                    <x-button type="submit" variant="danger" size="sm">
+                        Submit Report
+                    </x-button>
+                </div>
+            </form>
+        </x-modal>
+    @endif
 </x-layouts.app>

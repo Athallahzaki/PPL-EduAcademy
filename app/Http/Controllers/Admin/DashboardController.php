@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\ModerationReport;
 use App\Models\Scholarship;
 use App\Models\ScholarshipApplication;
 use App\Models\User;
@@ -37,6 +38,7 @@ class DashboardController extends Controller
         $publishedCourses = Course::where('status', CourseStatus::Published->value)->count();
         $totalScholarships = Scholarship::count();
         $publishedScholarships = Scholarship::where('status', ScholarshipStatus::Published->value)->count();
+        $pendingModerationReports = ModerationReport::pending()->count();
         $totalScholarshipApplications = ScholarshipApplication::count();
         $pendingScholarshipApplications = ScholarshipApplication::where('status', ScholarshipApplicationStatus::Pending->value)->count();
         $recentPendingApplications = ScholarshipApplication::query()
@@ -56,6 +58,7 @@ class DashboardController extends Controller
             'publishedCourses',
             'totalScholarships',
             'publishedScholarships',
+            'pendingModerationReports',
             'totalScholarshipApplications',
             'pendingScholarshipApplications',
             'recentPendingApplications',
