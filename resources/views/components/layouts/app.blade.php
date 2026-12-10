@@ -94,9 +94,9 @@ if ($user?->name) {
                 @if (Route::has($helpRoute))
                     <a
                         href="{{ route($helpRoute) }}"
-                        class="flex items-center gap-3 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 rounded-xl transition-colors"
+                        class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-xl transition-colors {{ request()->routeIs($helpRoute) ? 'bg-indigo-50 text-indigo-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}"
                     >
-                        <x-icon name="question-mark-circle" class="h-5 w-5 text-gray-400" />
+                        <x-icon name="question-mark-circle" class="h-5 w-5 {{ request()->routeIs($helpRoute) ? 'text-indigo-600' : 'text-gray-400' }}" />
                         <span>Help & Support</span>
                     </a>
                 @endif
