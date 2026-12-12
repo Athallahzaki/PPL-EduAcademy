@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             ScholarshipSeeder::class,
             ScholarshipApplicationSeeder::class,
             ForumSeeder::class,
+            FaqSeeder::class,
         ]);
     }
 }
