@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Event;
 use App\Models\Scholarship;
 use App\Models\ScholarshipApplication;
 use App\Models\CourseReview;
 use App\Policies\CourseReviewPolicy;
+use App\Policies\EventPolicy;
 use App\Policies\ScholarshipApplicationPolicy;
 use App\Policies\ScholarshipPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -31,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(CourseReview::class, CourseReviewPolicy::class);
+        Gate::policy(Event::class, EventPolicy::class);
         Gate::policy(Scholarship::class, ScholarshipPolicy::class);
         Gate::policy(ScholarshipApplication::class, ScholarshipApplicationPolicy::class);
 

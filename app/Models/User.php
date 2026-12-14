@@ -151,6 +151,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Event/webinar RSVP registrations submitted by this student.
+     */
+    public function eventRegistrations(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(EventRegistration::class, 'student_id');
+    }
+
+    /**
      * Determine if the student is enrolled in a given course.
      */
     public function isEnrolledIn(Course|int $course): bool
