@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EventRegistrationStatus;
 use Database\Factories\EventRegistrationFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -80,6 +81,20 @@ class EventRegistration extends Model
             $studentQuery->where('name', 'like', "%{$term}%")
                 ->orWhere('email', 'like', "%{$term}%");
         });
+    }
+
+    /**
+     * Retrieve all RSVP registrations for a given student, newest first.
+     *
+     * @return Collection<int, static>
+     */
+    public static function forStudent(User $student): Collection
+    {
+        $query = static::query()
+            ->where('student_id', $student->id)
+            ->with(['event' => fn ($q) => $q->withTrashed()]);
+
+        return $query->latest('registered_at')->get();
     }
 
     public function isActive(): bool

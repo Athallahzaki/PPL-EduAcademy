@@ -71,7 +71,7 @@
                 :description="'Confirmed: ' . ($event->confirmed_count ?? 0) . ' • Cancelled: ' . ($event->cancelled_count ?? 0)"
             />
             <x-stat-card
-                title="Speaker &amp; Venue"
+                title="Speaker & Venue"
                 :value="$event->speaker ?: 'TBA'"
                 icon="calendar"
                 variant="sky"

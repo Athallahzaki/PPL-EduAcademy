@@ -97,7 +97,7 @@ class AdminEventManagementTest extends TestCase
             'title' => 'AI Product Engineering Webinar',
             'description' => 'Hands-on session building AI apps.',
             'speaker' => 'Prof. Sarah Jenkins',
-            'location' => 'Online via Google Meet',
+            'venue_type' => 'platform',
             'meeting_url' => 'https://meet.google.com/xyz-abcd-efg',
             'quota' => 100,
             'start_time' => $start->format('Y-m-d\TH:i'),
@@ -123,14 +123,55 @@ class AdminEventManagementTest extends TestCase
             ->from(route('admin.events.create'))
             ->post(route('admin.events.store'), [
                 'title' => '',
-                'meeting_url' => 'javascript:alert(1)',
+                'description' => '   ',
+                'venue_type' => 'platform',
+                'meeting_url' => 'not a valid link',
                 'quota' => 0,
                 'start_time' => now()->addDays(5)->toDateTimeString(),
                 'end_time' => now()->addDays(2)->toDateTimeString(),
                 'status' => 'bad-status',
             ])
             ->assertRedirect(route('admin.events.create'))
-            ->assertSessionHasErrors(['title', 'meeting_url', 'quota', 'end_time', 'status']);
+            ->assertSessionHasErrors(['title', 'description', 'meeting_url', 'quota', 'end_time', 'status']);
+
+        // Reject event scheduled on the current date
+        $this->actingAs($admin)
+            ->post(route('admin.events.store'), [
+                'title' => 'Same Day Seminar',
+                'description' => 'Complete seminar agenda with at least twenty letters.',
+                'venue_type' => 'venue',
+                'location' => 'Main Auditorium',
+                'start_time' => now()->addMinutes(30)->format('Y-m-d\TH:i'),
+                'end_time' => now()->addHours(2)->format('Y-m-d\TH:i'),
+                'status' => 'published',
+            ])
+            ->assertSessionHasErrors('start_time');
+
+        // Reject space-padded description with fewer than 20 alphanumeric characters
+        $this->actingAs($admin)
+            ->post(route('admin.events.store'), [
+                'title' => 'Padded Space Seminar',
+                'description' => 'a                        a',
+                'venue_type' => 'venue',
+                'location' => 'Main Auditorium',
+                'start_time' => now()->addDays(3)->format('Y-m-d\TH:i'),
+                'end_time' => now()->addDays(3)->addHours(2)->format('Y-m-d\TH:i'),
+                'status' => 'published',
+            ])
+            ->assertSessionHasErrors('description');
+
+        // Reject symbol-only description and missing venue address when venue_type is venue
+        $this->actingAs($admin)
+            ->post(route('admin.events.store'), [
+                'title' => 'Offline Seminar',
+                'description' => '@@@###!!!',
+                'venue_type' => 'venue',
+                'location' => '   ',
+                'start_time' => now()->addDays(3)->format('Y-m-d\TH:i'),
+                'end_time' => now()->addDays(3)->addHours(2)->format('Y-m-d\TH:i'),
+                'status' => 'published',
+            ])
+            ->assertSessionHasErrors(['description', 'location']);
     }
 
     public function test_admin_can_update_soft_delete_and_restore_event(): void
@@ -144,8 +185,9 @@ class AdminEventManagementTest extends TestCase
         $this->actingAs($admin)
             ->put(route('admin.events.update', $event), [
                 'title' => 'Updated Webinar Title',
-                'description' => 'Updated details.',
+                'description' => 'Updated webinar details and full session agenda.',
                 'speaker' => 'New Speaker',
+                'venue_type' => 'venue',
                 'location' => 'Main Hall',
                 'meeting_url' => '',
                 'quota' => 50,
@@ -157,6 +199,8 @@ class AdminEventManagementTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertSame('Updated Webinar Title', $event->fresh()->title);
+        $this->assertSame('Main Hall', $event->fresh()->location);
+        $this->assertNull($event->fresh()->meeting_url);
         $this->assertSame(EventStatus::Published, $event->fresh()->status);
 
         $this->actingAs($admin)
