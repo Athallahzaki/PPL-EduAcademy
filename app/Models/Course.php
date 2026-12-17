@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 class Course extends Model
@@ -167,6 +168,30 @@ class Course extends Model
         $term = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim($q));
 
         return $query->where('title', 'like', "%{$term}%");
+    }
+
+    /**
+     * Delete the existing course banner from public storage if present.
+     */
+    public function deleteBanner(): void
+    {
+        if ($this->banner_path) {
+            Storage::disk('public')->delete($this->banner_path);
+            $this->banner_path = null;
+        }
+    }
+
+    /**
+     * Store a new banner image on public storage, replacing any previous banner.
+     */
+    public function replaceBanner(?UploadedFile $banner): void
+    {
+        if ($banner === null) {
+            return;
+        }
+
+        $this->deleteBanner();
+        $this->banner_path = $banner->store('course-banners', 'public');
     }
 
     /**
