@@ -173,6 +173,45 @@ class Scholarship extends Model
     }
 
     /**
+     * Base query for the admin scholarship listing.
+     */
+    public static function adminListingQuery(): Builder
+    {
+        $query = static::query()->with('admin:id,name');
+
+        return $query->latest('created_at');
+    }
+
+    /**
+     * Compute status and quota summary metrics for the admin scholarship listing.
+     *
+     * @return array{totalCount: int, publishedCount: int, totalQuota: int, closedCount: int, draftCount: int}
+     */
+    public static function adminSummaryMetrics(): array
+    {
+        return [
+            'totalCount' => static::count(),
+            'publishedCount' => static::where('status', ScholarshipStatus::Published->value)->count(),
+            'totalQuota' => (int) static::where('status', ScholarshipStatus::Published->value)->sum('quota'),
+            'closedCount' => static::where('status', ScholarshipStatus::Closed->value)->count(),
+            'draftCount' => static::where('status', ScholarshipStatus::Draft->value)->count(),
+        ];
+    }
+
+    /**
+     * Load admin detail relations and application status counts.
+     */
+    public function loadAdminDetailCounts(): static
+    {
+        return $this->load('admin:id,name,email')->loadCount([
+            'applications',
+            'approvedApplications',
+            'applications as pending_applications_count' => fn ($q) => $q->where('status', ScholarshipApplicationStatus::Pending->value),
+            'applications as rejected_applications_count' => fn ($q) => $q->where('status', ScholarshipApplicationStatus::Rejected->value),
+        ]);
+    }
+
+    /**
      * Calculate days remaining until deadline.
      */
     public function daysRemaining(): int
