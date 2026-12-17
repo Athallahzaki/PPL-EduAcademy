@@ -41,14 +41,7 @@ class ChapterController extends Controller
     {
         Gate::authorize('manage', $course);
 
-        $data = $request->validated();
-
-        // Enforce content rules (§6.3)
-        if ($data['type'] === ChapterType::Text->value) {
-            $data['video_url'] = null;
-        }
-
-        $module->chapters()->create($data);
+        $module->chapters()->create($this->normalizeChapterData($request->validated()));
 
         return redirect()->route('instructor.courses.modules.index', $course)
             ->with('success', 'Chapter created successfully as draft.');
@@ -81,14 +74,7 @@ class ChapterController extends Controller
     {
         Gate::authorize('manage', $course);
 
-        $data = $request->validated();
-
-        // Enforce content rules (§6.3)
-        if ($data['type'] === ChapterType::Text->value) {
-            $data['video_url'] = null;
-        }
-
-        $chapter->update($data);
+        $chapter->update($this->normalizeChapterData($request->validated()));
 
         return redirect()->route('instructor.courses.modules.index', $course)
             ->with('success', 'Chapter updated successfully.');
@@ -140,5 +126,20 @@ class ChapterController extends Controller
         $statusText = $chapter->is_published ? 'published' : 'unpublished';
 
         return redirect()->back()->with('success', "Chapter {$statusText} successfully.");
+    }
+
+    /**
+     * Enforce chapter content rules before persisting (§6.3).
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function normalizeChapterData(array $data): array
+    {
+        if ($data['type'] === ChapterType::Text->value) {
+            $data['video_url'] = null;
+        }
+
+        return $data;
     }
 }
