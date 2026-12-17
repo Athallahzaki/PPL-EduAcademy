@@ -70,6 +70,31 @@ class Assignment extends Model
     }
 
     /**
+     * Scope for assignments visible inside a specific course (published module & assignment).
+     */
+    public function scopeVisibleInCourse(Builder $query): Builder
+    {
+        return $query->where('assignments.is_published', true)
+            ->whereHas('module', fn (Builder $q) => $q->where('modules.is_published', true));
+    }
+
+    /**
+     * Scope for assignments filtered by student completion status.
+     */
+    public function scopeFilterForStudent(Builder $query, User $student, string $filter): Builder
+    {
+        $forStudent = fn (Builder $q) => $q->where('student_id', $student->id);
+
+        return match ($filter) {
+            'todo' => $query->whereDoesntHave('submissions', $forStudent)->where('due_at', '>=', now()),
+            'overdue' => $query->whereDoesntHave('submissions', $forStudent)->where('due_at', '<', now()),
+            'submitted' => $query->whereHas('submissions', fn (Builder $q) => $forStudent($q)->whereNull('graded_at')),
+            'graded' => $query->whereHas('submissions', fn (Builder $q) => $forStudent($q)->whereNotNull('graded_at')),
+            default => $query,
+        };
+    }
+
+    /**
      * Scope for assignments visible to a specific student.
      * Assignment published, parent module published, and course enrolled.
      */
@@ -85,6 +110,23 @@ class Assignment extends Model
                             });
                     });
             });
+    }
+
+    /**
+     * Determine whether this assignment belongs to the given course.
+     */
+    public function belongsToCourse(Course $course): bool
+    {
+        return $this->module?->course_id === $course->id;
+    }
+
+    /**
+     * Update assignment publication state.
+     */
+    public function setPublished(bool $published): void
+    {
+        $this->is_published = $published;
+        $this->save();
     }
 
     /**
