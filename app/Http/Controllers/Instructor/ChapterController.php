@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Instructor;
 
 use App\Enums\ChapterType;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Shared\CourseItemActionController;
 use App\Http\Requests\Instructor\StoreChapterRequest;
 use App\Http\Requests\Instructor\UpdateChapterRequest;
 use App\Models\Chapter;
@@ -16,6 +17,10 @@ use Illuminate\View\View;
 
 class ChapterController extends Controller
 {
+    public function __construct(private readonly CourseItemActionController $sharedActions)
+    {
+    }
+
     /**
      * Redirect to modules index.
      */
@@ -100,13 +105,7 @@ class ChapterController extends Controller
     {
         Gate::authorize('manage', $course);
 
-        $validated = $request->validate([
-            'direction' => ['required', 'in:up,down'],
-        ]);
-
-        $chapter->move($validated['direction']);
-
-        return redirect()->back()->with('success', 'Chapter order updated.');
+        return $this->sharedActions->movePosition($request, $chapter, 'Chapter');
     }
 
     /**
@@ -116,16 +115,7 @@ class ChapterController extends Controller
     {
         Gate::authorize('manage', $course);
 
-        $validated = $request->validate([
-            'is_published' => ['required', 'boolean'],
-        ]);
-
-        $chapter->is_published = (bool) $validated['is_published'];
-        $chapter->save();
-
-        $statusText = $chapter->is_published ? 'published' : 'unpublished';
-
-        return redirect()->back()->with('success', "Chapter {$statusText} successfully.");
+        return $this->sharedActions->togglePublish($request, $chapter, 'Chapter');
     }
 
     /**

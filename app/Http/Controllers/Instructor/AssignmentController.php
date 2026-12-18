@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Instructor;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Shared\CourseItemActionController;
 use App\Http\Requests\Instructor\StoreAssignmentRequest;
 use App\Http\Requests\Instructor\UpdateAssignmentRequest;
 use App\Models\Assignment;
@@ -16,6 +17,10 @@ use Illuminate\View\View;
 
 class AssignmentController extends Controller
 {
+    public function __construct(private readonly CourseItemActionController $sharedActions)
+    {
+    }
+
     /**
      * Display a listing of course assignments in the Assignments hub tab.
      */
@@ -148,15 +153,7 @@ class AssignmentController extends Controller
         Gate::authorize('manage', $course);
         abort_unless($assignment->belongsToCourse($course), 404);
 
-        $validated = $request->validate([
-            'is_published' => ['required', 'boolean'],
-        ]);
-
-        $assignment->setPublished((bool) $validated['is_published']);
-
-        $statusText = $assignment->is_published ? 'published' : 'unpublished';
-
-        return redirect()->back()->with('success', "Assignment {$statusText} successfully.");
+        return $this->sharedActions->togglePublish($request, $assignment, 'Assignment');
     }
 
     /**
