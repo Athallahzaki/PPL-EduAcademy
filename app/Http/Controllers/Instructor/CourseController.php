@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Instructor;
 
-use App\Enums\CourseLevel;
 use App\Enums\CourseStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCourseRequest;
@@ -12,7 +11,6 @@ use App\Models\Subject;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class CourseController extends Controller
@@ -74,19 +72,10 @@ class CourseController extends Controller
     {
         Gate::authorize('create', Course::class);
 
-        $bannerPath = null;
-        if ($request->hasFile('banner')) {
-            $bannerPath = $request->file('banner')->store('course-banners', 'public');
-        }
-
-        $course = new Course();
+        $course = new Course($request->validated());
         $course->instructor_id = $request->user()->id;
-        $course->subject_id = $request->subject_id;
-        $course->title = $request->title;
-        $course->description = $request->description;
-        $course->level = CourseLevel::from($request->level);
         $course->status = CourseStatus::Draft;
-        $course->banner_path = $bannerPath;
+        $course->replaceBanner($request->file('banner'));
         $course->save();
 
         return redirect()->route('instructor.courses.show', $course)
@@ -143,21 +132,12 @@ class CourseController extends Controller
         Gate::authorize('manage', $course);
 
         if ($request->boolean('remove_banner')) {
-            if ($course->banner_path) {
-                Storage::disk('public')->delete($course->banner_path);
-                $course->banner_path = null;
-            }
-        } elseif ($request->hasFile('banner')) {
-            if ($course->banner_path) {
-                Storage::disk('public')->delete($course->banner_path);
-            }
-            $course->banner_path = $request->file('banner')->store('course-banners', 'public');
+            $course->deleteBanner();
+        } else {
+            $course->replaceBanner($request->file('banner'));
         }
 
-        $course->subject_id = $request->subject_id;
-        $course->title = $request->title;
-        $course->description = $request->description;
-        $course->level = CourseLevel::from($request->level);
+        $course->fill($request->validated());
         // Note: status is never modified through the edit form
         $course->save();
 
@@ -173,8 +153,7 @@ class CourseController extends Controller
         Gate::authorize('delete', $course);
 
         if ($course->banner_path) {
-            Storage::disk('public')->delete($course->banner_path);
-            $course->banner_path = null;
+            $course->deleteBanner();
             $course->save();
         }
 

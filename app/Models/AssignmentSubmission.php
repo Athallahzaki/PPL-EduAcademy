@@ -82,4 +82,37 @@ class AssignmentSubmission extends Model
     {
         return !empty($this->file_path);
     }
+
+    /**
+     * Determine whether this submission belongs to the given assignment and course.
+     */
+    public function belongsToCourseAssignment(Course $course, Assignment $assignment): bool
+    {
+        return $this->assignment_id === $assignment->id
+            && $assignment->belongsToCourse($course);
+    }
+
+    /**
+     * Record score and feedback and mark the submission as graded.
+     */
+    public function markAsGraded(int $score, ?string $feedback): void
+    {
+        $this->forceFill([
+            'score' => $score,
+            'feedback' => $feedback,
+            'graded_at' => now(),
+        ])->save();
+    }
+
+    /**
+     * Clear grading fields so the student can revise and resubmit.
+     */
+    public function reopen(): void
+    {
+        $this->forceFill([
+            'score' => null,
+            'feedback' => null,
+            'graded_at' => null,
+        ])->save();
+    }
 }

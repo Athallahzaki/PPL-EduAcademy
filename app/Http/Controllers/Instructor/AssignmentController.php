@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Instructor;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Shared\CourseItemActionController;
 use App\Http\Requests\Instructor\StoreAssignmentRequest;
 use App\Http\Requests\Instructor\UpdateAssignmentRequest;
 use App\Models\Assignment;
 use App\Models\Course;
 use App\Models\Module;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -15,6 +17,10 @@ use Illuminate\View\View;
 
 class AssignmentController extends Controller
 {
+    public function __construct(private readonly CourseItemActionController $sharedActions)
+    {
+    }
+
     /**
      * Display a listing of course assignments in the Assignments hub tab.
      */
@@ -55,10 +61,7 @@ class AssignmentController extends Controller
     public function create(Course $course, Module $module): View
     {
         Gate::authorize('manage', $course);
-
-        if ($module->course_id !== $course->id) {
-            abort(404);
-        }
+        abort_unless($module->belongsToCourse($course), 404);
 
         return view('instructor.modules.assignments.create', compact('course', 'module'));
     }
@@ -69,10 +72,7 @@ class AssignmentController extends Controller
     public function store(StoreAssignmentRequest $request, Course $course, Module $module): RedirectResponse
     {
         Gate::authorize('manage', $course);
-
-        if ($module->course_id !== $course->id) {
-            abort(404);
-        }
+        abort_unless($module->belongsToCourse($course), 404);
 
         $assignment = $module->assignments()->create($request->validated());
 
@@ -86,60 +86,21 @@ class AssignmentController extends Controller
     public function show(Request $request, Course $course, Assignment $assignment): View
     {
         Gate::authorize('manage', $course);
-
-        if ($assignment->module->course_id !== $course->id) {
-            abort(404);
-        }
+        abort_unless($assignment->belongsToCourse($course), 404);
 
         $assignment->loadMissing('module');
 
-        // Query roster of enrolled students
-        $baseStudentQuery = $course->students();
-        $totalCount = (clone $baseStudentQuery)->count();
+        $counts = $this->getRosterCounts($course, $assignment);
+        $students = $this->buildRosterQuery($request, $course, $assignment)
+            ->paginate(20)
+            ->withQueryString();
 
-        $query = (clone $baseStudentQuery)
-            ->with(['submissions' => fn ($q) => $q->where('assignment_id', $assignment->id)])
-            ->orderBy('users.name');
-
-        if ($request->filled('q')) {
-            $search = $request->input('q');
-            $query->where(function ($q) use ($search) {
-                $q->where('users.name', 'like', "%{$search}%")
-                    ->orWhere('users.email', 'like', "%{$search}%");
-            });
-        }
-
-        // Status counts for summary chips
-        $submittedCount = (clone $baseStudentQuery)
-            ->whereHas('submissions', fn ($q) => $q->where('assignment_id', $assignment->id))
-            ->count();
-
-        $gradedCount = (clone $baseStudentQuery)
-            ->whereHas('submissions', fn ($q) => $q->where('assignment_id', $assignment->id)->whereNotNull('graded_at'))
-            ->count();
-
-        $missingCount = $totalCount - $submittedCount;
-
-        // Apply status filter
-        if ($request->input('status') === 'missing') {
-            $query->whereDoesntHave('submissions', fn ($q) => $q->where('assignment_id', $assignment->id));
-        } elseif ($request->input('status') === 'submitted') {
-            $query->whereHas('submissions', fn ($q) => $q->where('assignment_id', $assignment->id)->whereNull('graded_at'));
-        } elseif ($request->input('status') === 'graded') {
-            $query->whereHas('submissions', fn ($q) => $q->where('assignment_id', $assignment->id)->whereNotNull('graded_at'));
-        }
-
-        $students = $query->paginate(20)->withQueryString();
-
-        return view('instructor.assignments.show', compact(
-            'course',
-            'assignment',
-            'students',
-            'totalCount',
-            'missingCount',
-            'submittedCount',
-            'gradedCount'
-        ));
+        return view('instructor.assignments.show', [
+            'course' => $course,
+            'assignment' => $assignment,
+            'students' => $students,
+            ...$counts,
+        ]);
     }
 
     /**
@@ -148,10 +109,7 @@ class AssignmentController extends Controller
     public function edit(Course $course, Assignment $assignment): View
     {
         Gate::authorize('manage', $course);
-
-        if ($assignment->module->course_id !== $course->id) {
-            abort(404);
-        }
+        abort_unless($assignment->belongsToCourse($course), 404);
 
         $hasSubmissions = $assignment->hasSubmissions();
         $highestScore = $assignment->submissions()->max('score') ?? 0;
@@ -165,10 +123,7 @@ class AssignmentController extends Controller
     public function update(UpdateAssignmentRequest $request, Course $course, Assignment $assignment): RedirectResponse
     {
         Gate::authorize('manage', $course);
-
-        if ($assignment->module->course_id !== $course->id) {
-            abort(404);
-        }
+        abort_unless($assignment->belongsToCourse($course), 404);
 
         $assignment->update($request->validated());
 
@@ -182,10 +137,7 @@ class AssignmentController extends Controller
     public function destroy(Course $course, Assignment $assignment): RedirectResponse
     {
         Gate::authorize('delete', $assignment);
-
-        if ($assignment->module->course_id !== $course->id) {
-            abort(404);
-        }
+        abort_unless($assignment->belongsToCourse($course), 404);
 
         $assignment->delete();
 
@@ -199,20 +151,63 @@ class AssignmentController extends Controller
     public function publish(Request $request, Course $course, Assignment $assignment): RedirectResponse
     {
         Gate::authorize('manage', $course);
+        abort_unless($assignment->belongsToCourse($course), 404);
 
-        if ($assignment->module->course_id !== $course->id) {
-            abort(404);
+        return $this->sharedActions->togglePublish($request, $assignment, 'Assignment');
+    }
+
+    /**
+     * Compute roster status summary counts for the assignment view.
+     *
+     * @return array{totalCount: int, submittedCount: int, gradedCount: int, missingCount: int}
+     */
+    private function getRosterCounts(Course $course, Assignment $assignment): array
+    {
+        $baseStudentQuery = $course->students();
+        $totalCount = (clone $baseStudentQuery)->count();
+
+        $submittedCount = (clone $baseStudentQuery)
+            ->whereHas('submissions', fn ($q) => $q->where('assignment_id', $assignment->id))
+            ->count();
+
+        $gradedCount = (clone $baseStudentQuery)
+            ->whereHas('submissions', fn ($q) => $q->where('assignment_id', $assignment->id)->whereNotNull('graded_at'))
+            ->count();
+
+        return [
+            'totalCount' => $totalCount,
+            'submittedCount' => $submittedCount,
+            'gradedCount' => $gradedCount,
+            'missingCount' => $totalCount - $submittedCount,
+        ];
+    }
+
+    /**
+     * Build the filtered roster query for enrolled students.
+     */
+    private function buildRosterQuery(Request $request, Course $course, Assignment $assignment): BelongsToMany
+    {
+        $forAssignment = fn ($q) => $q->where('assignment_id', $assignment->id);
+
+        $query = $course->students()
+            ->with(['submissions' => $forAssignment])
+            ->orderBy('users.name');
+
+        if ($request->filled('q')) {
+            $search = $request->input('q');
+            $query->where(function ($q) use ($search) {
+                $q->where('users.name', 'like', "%{$search}%")
+                    ->orWhere('users.email', 'like', "%{$search}%");
+            });
         }
 
-        $validated = $request->validate([
-            'is_published' => ['required', 'boolean'],
-        ]);
+        match ($request->input('status')) {
+            'missing' => $query->whereDoesntHave('submissions', $forAssignment),
+            'submitted' => $query->whereHas('submissions', fn ($q) => $forAssignment($q)->whereNull('graded_at')),
+            'graded' => $query->whereHas('submissions', fn ($q) => $forAssignment($q)->whereNotNull('graded_at')),
+            default => null,
+        };
 
-        $assignment->is_published = (bool) $validated['is_published'];
-        $assignment->save();
-
-        $statusText = $assignment->is_published ? 'published' : 'unpublished';
-
-        return redirect()->back()->with('success', "Assignment {$statusText} successfully.");
+        return $query;
     }
 }

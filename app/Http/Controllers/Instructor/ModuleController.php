@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Instructor;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Shared\CourseItemActionController;
 use App\Http\Requests\Instructor\StoreModuleRequest;
 use App\Http\Requests\Instructor\UpdateModuleRequest;
 use App\Models\Course;
@@ -14,6 +15,10 @@ use Illuminate\View\View;
 
 class ModuleController extends Controller
 {
+    public function __construct(private readonly CourseItemActionController $sharedActions)
+    {
+    }
+
     /**
      * Display the curriculum management page for a course.
      */
@@ -105,13 +110,7 @@ class ModuleController extends Controller
     {
         Gate::authorize('manage', $course);
 
-        $validated = $request->validate([
-            'direction' => ['required', 'in:up,down'],
-        ]);
-
-        $module->move($validated['direction']);
-
-        return redirect()->back()->with('success', 'Module order updated.');
+        return $this->sharedActions->movePosition($request, $module, 'Module');
     }
 
     /**
@@ -121,15 +120,6 @@ class ModuleController extends Controller
     {
         Gate::authorize('manage', $course);
 
-        $validated = $request->validate([
-            'is_published' => ['required', 'boolean'],
-        ]);
-
-        $module->is_published = (bool) $validated['is_published'];
-        $module->save();
-
-        $statusText = $module->is_published ? 'published' : 'unpublished';
-
-        return redirect()->back()->with('success', "Module {$statusText} successfully.");
+        return $this->sharedActions->togglePublish($request, $module, 'Module');
     }
 }

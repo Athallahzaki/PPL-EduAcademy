@@ -17,32 +17,17 @@ class AssignmentController extends Controller
     public function overview(Request $request): View
     {
         $student = $request->user();
+        $filter = $request->input('filter', 'all');
 
-        $query = Assignment::visibleToStudent($student)
+        $assignments = Assignment::visibleToStudent($student)
+            ->filterForStudent($student, $filter)
             ->with([
                 'module.course',
                 'submissions' => fn ($q) => $q->where('student_id', $student->id),
-            ]);
-
-        $filter = $request->input('filter', 'all');
-
-        if ($filter === 'todo') {
-            // Not submitted and not yet past due
-            $query->whereDoesntHave('submissions', fn ($q) => $q->where('student_id', $student->id))
-                ->where('due_at', '>=', now());
-        } elseif ($filter === 'overdue') {
-            // Not submitted and past due
-            $query->whereDoesntHave('submissions', fn ($q) => $q->where('student_id', $student->id))
-                ->where('due_at', '<', now());
-        } elseif ($filter === 'submitted') {
-            // Submitted but not yet graded
-            $query->whereHas('submissions', fn ($q) => $q->where('student_id', $student->id)->whereNull('graded_at'));
-        } elseif ($filter === 'graded') {
-            // Graded
-            $query->whereHas('submissions', fn ($q) => $q->where('student_id', $student->id)->whereNotNull('graded_at'));
-        }
-
-        $assignments = $query->orderBy('due_at')->paginate(15)->withQueryString();
+            ])
+            ->orderBy('due_at')
+            ->paginate(15)
+            ->withQueryString();
 
         return view('student.assignments.overview', compact('assignments', 'filter'));
     }
@@ -57,8 +42,7 @@ class AssignmentController extends Controller
         $student = $request->user();
 
         $assignments = $course->assignments()
-            ->where('assignments.is_published', true)
-            ->whereHas('module', fn ($q) => $q->where('modules.is_published', true))
+            ->visibleInCourse()
             ->with([
                 'module',
                 'submissions' => fn ($q) => $q->where('student_id', $student->id),
@@ -75,10 +59,7 @@ class AssignmentController extends Controller
     public function show(Request $request, Course $course, Assignment $assignment): View
     {
         Gate::authorize('view', $assignment);
-
-        if ($assignment->module->course_id !== $course->id) {
-            abort(404);
-        }
+        abort_unless($assignment->belongsToCourse($course), 404);
 
         $assignment->loadMissing('module.course');
 

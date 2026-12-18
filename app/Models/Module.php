@@ -72,6 +72,14 @@ class Module extends Model
     }
 
     /**
+     * Determine whether this module belongs to the given course.
+     */
+    public function belongsToCourse(Course $course): bool
+    {
+        return $this->course_id === $course->id;
+    }
+
+    /**
      * Deletion safety check hook.
      * Blocked if any assignment in this module has student submissions (A-09).
      */

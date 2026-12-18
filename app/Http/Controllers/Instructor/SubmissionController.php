@@ -3,29 +3,29 @@
 namespace App\Http\Controllers\Instructor;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Shared\SubmissionResourceController;
 use App\Http\Requests\Instructor\GradeSubmissionRequest;
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\Course;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SubmissionController extends Controller
 {
+    public function __construct(private readonly SubmissionResourceController $sharedSubmission)
+    {
+    }
+
     /**
      * Review student submission.
      */
     public function show(Course $course, Assignment $assignment, AssignmentSubmission $submission): View
     {
         Gate::authorize('grade', $submission);
-
-        if ($submission->assignment_id !== $assignment->id || $assignment->module->course_id !== $course->id) {
-            abort(404);
-        }
+        $this->sharedSubmission->ensureValidScope($course, $assignment, $submission);
 
         $submission->loadMissing(['student', 'assignment.module']);
 
@@ -38,15 +38,9 @@ class SubmissionController extends Controller
     public function grade(GradeSubmissionRequest $request, Course $course, Assignment $assignment, AssignmentSubmission $submission): RedirectResponse
     {
         Gate::authorize('grade', $submission);
+        $this->sharedSubmission->ensureValidScope($course, $assignment, $submission);
 
-        if ($submission->assignment_id !== $assignment->id || $assignment->module->course_id !== $course->id) {
-            abort(404);
-        }
-
-        $submission->score = $request->input('score');
-        $submission->feedback = $request->input('feedback');
-        $submission->graded_at = now();
-        $submission->save();
+        $submission->markAsGraded((int) $request->input('score'), $request->input('feedback'));
 
         return redirect()->route('instructor.courses.assignments.show', [$course, $assignment])
             ->with('success', 'Submission graded successfully.');
@@ -55,18 +49,12 @@ class SubmissionController extends Controller
     /**
      * Reopen submission by clearing grade fields.
      */
-    public function reopen(Request $request, Course $course, Assignment $assignment, AssignmentSubmission $submission): RedirectResponse
+    public function reopen(Course $course, Assignment $assignment, AssignmentSubmission $submission): RedirectResponse
     {
         Gate::authorize('reopen', $submission);
+        $this->sharedSubmission->ensureValidScope($course, $assignment, $submission);
 
-        if ($submission->assignment_id !== $assignment->id || $assignment->module->course_id !== $course->id) {
-            abort(404);
-        }
-
-        $submission->score = null;
-        $submission->feedback = null;
-        $submission->graded_at = null;
-        $submission->save();
+        $submission->reopen();
 
         return redirect()->back()
             ->with('success', 'Submission reopened. The student can now edit and resubmit their work.');
@@ -78,15 +66,8 @@ class SubmissionController extends Controller
     public function download(Course $course, Assignment $assignment, AssignmentSubmission $submission): StreamedResponse
     {
         Gate::authorize('download', $submission);
+        $this->sharedSubmission->ensureValidScope($course, $assignment, $submission);
 
-        if ($submission->assignment_id !== $assignment->id || $assignment->module->course_id !== $course->id) {
-            abort(404);
-        }
-
-        if (!$submission->hasFile() || !Storage::disk('local')->exists($submission->file_path)) {
-            abort(404, 'File not found on server.');
-        }
-
-        return Storage::disk('local')->download($submission->file_path, $submission->original_filename);
+        return $this->sharedSubmission->downloadFile($submission);
     }
 }
