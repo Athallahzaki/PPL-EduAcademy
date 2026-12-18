@@ -3,19 +3,21 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Shared\SubmissionResourceController;
 use App\Http\Requests\Student\SubmitAssignmentRequest;
 use App\Models\Assignment;
 use App\Models\Course;
 use App\Services\StudentSubmissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SubmissionController extends Controller
 {
-    public function __construct(private readonly StudentSubmissionService $submissionService)
-    {
+    public function __construct(
+        private readonly StudentSubmissionService $submissionService,
+        private readonly SubmissionResourceController $sharedSubmission,
+    ) {
     }
 
     /**
@@ -56,10 +58,6 @@ class SubmissionController extends Controller
 
         Gate::authorize('download', $submission);
 
-        if (!$submission->hasFile() || !Storage::disk('local')->exists($submission->file_path)) {
-            abort(404, 'File not found on server.');
-        }
-
-        return Storage::disk('local')->download($submission->file_path, $submission->original_filename);
+        return $this->sharedSubmission->downloadFile($submission);
     }
 }
