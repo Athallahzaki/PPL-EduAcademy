@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Forum\StoreThreadRequest;
 use App\Http\Requests\Forum\UpdateThreadRequest;
 use App\Models\DiscussionThread;
-use App\Models\ModerationReport;
 use App\Models\Subject;
+use App\Services\ModerationReportService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -15,6 +17,11 @@ use Illuminate\View\View;
 
 class ThreadController extends Controller
 {
+    public function __construct(
+        private readonly ModerationReportService $moderationReports
+    ) {
+    }
+
     /**
      * Display a listing of forum threads.
      */
@@ -26,37 +33,17 @@ class ThreadController extends Controller
             ->with(['user', 'subject'])
             ->withCount('comments');
 
-        // Filter by subject
-        if ($request->filled('subject')) {
-            $query->withSubject($request->input('subject'));
-        } elseif ($request->filled('subject_id')) {
-            $query->where('subject_id', (int) $request->input('subject_id'));
-        }
+        $this->applySubjectFilter($query, $request);
 
-        // Search in title, content, or author
         if ($request->filled('q')) {
             $query->search($request->input('q'));
         }
 
-        // Sort order
-        if ($request->input('sort') === 'oldest') {
-            $query->oldest('created_at');
-        } elseif ($request->input('sort') === 'popular') {
-            $query->orderByDesc('comments_count')->latest('created_at');
-        } else {
-            $query->latest('created_at');
-        }
+        $query->sortBy($request->input('sort'));
 
         $threads = $query->paginate(10)->withQueryString();
         $subjects = Subject::orderBy('name')->get();
-
-        $selectedSubject = null;
-        if ($request->filled('subject')) {
-            $selectedSubject = $subjects->firstWhere('slug', $request->input('subject'));
-        } elseif ($request->filled('subject_id')) {
-            $selectedSubject = $subjects->firstWhere('id', (int) $request->input('subject_id'));
-        }
-
+        $selectedSubject = $this->resolveSelectedSubject($subjects, $request);
         $totalThreads = DiscussionThread::count();
 
         return view('forum.threads.index', compact(
@@ -87,15 +74,11 @@ class ThreadController extends Controller
         Gate::authorize('create', DiscussionThread::class);
 
         $thread = DiscussionThread::create([
+            ...$request->validated(),
             'user_id' => $request->user()->id,
-            'subject_id' => $request->input('subject_id'),
-            'title' => $request->input('title'),
-            'content' => $request->input('content'),
         ]);
 
-        return redirect()
-            ->route('forum.threads.show', $thread)
-            ->with('status', 'Discussion topic published successfully.');
+        return $this->redirectToThread($thread, 'Discussion topic published successfully.');
     }
 
     /**
@@ -105,38 +88,14 @@ class ThreadController extends Controller
     {
         Gate::authorize('view', $thread);
 
-        $thread->load([
-            'user',
-            'subject',
-            'rootComments' => function ($query) {
-                $query->with([
-                    'user',
-                    'replies' => function ($replyQuery) {
-                        $replyQuery->with(['user', 'replies.user'])->oldest('created_at');
-                    },
-                ]);
-            },
-        ])->loadCount('comments');
+        $thread->loadWithCommentTree();
 
         $userId = auth()->id();
-
         $reportedThread = $userId
-            ? ModerationReport::query()
-                ->where('thread_id', $thread->id)
-                ->whereNull('comment_id')
-                ->where('reported_by', $userId)
-                ->pending()
-                ->exists()
+            ? $this->moderationReports->hasPendingThreadReport($thread->id, $userId)
             : false;
-
         $reportedCommentIds = $userId
-            ? ModerationReport::query()
-                ->where('thread_id', $thread->id)
-                ->whereNotNull('comment_id')
-                ->where('reported_by', $userId)
-                ->pending()
-                ->pluck('comment_id')
-                ->all()
+            ? $this->moderationReports->pendingCommentIdsForThread($thread->id, $userId)
             : [];
 
         return view('forum.threads.show', compact('thread', 'reportedThread', 'reportedCommentIds'));
@@ -161,15 +120,9 @@ class ThreadController extends Controller
     {
         Gate::authorize('update', $thread);
 
-        $thread->update([
-            'subject_id' => $request->input('subject_id'),
-            'title' => $request->input('title'),
-            'content' => $request->input('content'),
-        ]);
+        $thread->update($request->validated());
 
-        return redirect()
-            ->route('forum.threads.show', $thread)
-            ->with('status', 'Discussion topic updated successfully.');
+        return $this->redirectToThread($thread, 'Discussion topic updated successfully.');
     }
 
     /**
@@ -184,5 +137,34 @@ class ThreadController extends Controller
         return redirect()
             ->route('forum.threads.index')
             ->with('status', 'Discussion topic deleted successfully.');
+    }
+
+    private function applySubjectFilter(Builder $query, Request $request): void
+    {
+        if ($request->filled('subject')) {
+            $query->withSubject($request->input('subject'));
+        } elseif ($request->filled('subject_id')) {
+            $query->where('subject_id', (int) $request->input('subject_id'));
+        }
+    }
+
+    private function resolveSelectedSubject(Collection $subjects, Request $request): ?Subject
+    {
+        if ($request->filled('subject')) {
+            return $subjects->firstWhere('slug', $request->input('subject'));
+        }
+
+        if ($request->filled('subject_id')) {
+            return $subjects->firstWhere('id', (int) $request->input('subject_id'));
+        }
+
+        return null;
+    }
+
+    private function redirectToThread(DiscussionThread $thread, string $message): RedirectResponse
+    {
+        return redirect()
+            ->route('forum.threads.show', $thread)
+            ->with('status', $message);
     }
 }
