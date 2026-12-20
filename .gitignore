@@ -25,3 +25,9 @@ Thumbs.db
 
 #docs file
 /docs
+
+# Laravel Dusk generated output
+/tests/Browser/screenshots/
+/tests/Browser/console/
+/tests/Browser/source/
+/tests/Browser/downloads/

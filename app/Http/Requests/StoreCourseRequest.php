@@ -28,7 +28,7 @@ class StoreCourseRequest extends FormRequest
             'description' => ['required', 'string', 'min:20', 'max:5000'],
             'subject_id' => ['required', 'exists:subjects,id'],
             'level' => ['required', Rule::enum(CourseLevel::class)],
-            'banner' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'banner' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 }

@@ -19,6 +19,7 @@ class SubmitAssignmentRequest extends FormRequest
                 'nullable',
                 'file',
                 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,zip,jpg,jpeg,png',
+                'extensions:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,zip,jpg,jpeg,png',
                 'max:5120',
             ],
             'answer_text' => [
@@ -34,6 +35,7 @@ class SubmitAssignmentRequest extends FormRequest
         return [
             'file.max' => 'The file could not be uploaded. Make sure it is smaller than 5 MB.',
             'file.mimes' => 'The file must be a file of type: pdf, doc, docx, ppt, pptx, xls, xlsx, txt, zip, jpg, jpeg, png.',
+            'file.extensions' => 'The file must be a file of type: pdf, doc, docx, ppt, pptx, xls, xlsx, txt, zip, jpg, jpeg, png.',
         ];
     }
 
