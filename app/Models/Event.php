@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\Request;
 
 class Event extends Model
 {
@@ -177,6 +178,102 @@ class Event extends Model
     public function registrationFor(User $user): ?EventRegistration
     {
         return $this->registrations()->where('student_id', $user->id)->first();
+    }
+
+    /**
+     * Base query for the admin events listing.
+     */
+    public static function adminListingQuery(): Builder
+    {
+        $query = static::query()->with('admin:id,name');
+        $query->withCount('activeRegistrations');
+
+        return $query->orderByDesc('start_time');
+    }
+
+    /**
+     * Compute status summary metrics for the admin events listing.
+     *
+     * @return array{totalCount: int, publishedCount: int, draftCount: int, closedCount: int, cancelledCount: int}
+     */
+    public static function adminSummaryMetrics(): array
+    {
+        return [
+            'totalCount' => static::count(),
+            'publishedCount' => static::where('status', EventStatus::Published->value)->count(),
+            'draftCount' => static::where('status', EventStatus::Draft->value)->count(),
+            'closedCount' => static::where('status', EventStatus::Closed->value)->count(),
+            'cancelledCount' => static::where('status', EventStatus::Cancelled->value)->count(),
+        ];
+    }
+
+    /**
+     * Load admin detail relations and participant status counts.
+     */
+    public function loadAdminDetailCounts(): static
+    {
+        return $this->load('admin:id,name,email')->loadCount([
+            'registrations',
+            'activeRegistrations',
+            'registrations as confirmed_count' => fn ($q) => $q->where('status', EventRegistrationStatus::Registered->value),
+            'registrations as attended_count' => fn ($q) => $q->where('status', EventRegistrationStatus::Attended->value),
+            'registrations as cancelled_count' => fn ($q) => $q->where('status', EventRegistrationStatus::Cancelled->value),
+        ]);
+    }
+
+    /**
+     * Build the filtered participant registrations query for the admin detail view.
+     */
+    public function filteredRegistrations(Request $request): HasMany
+    {
+        $query = $this->registrations()
+            ->with('student:id,name,email')
+            ->latest('registered_at');
+
+        if ($request->filled('rsvp_status')) {
+            $query->withStatus($request->input('rsvp_status'));
+        }
+
+        if ($request->filled('q')) {
+            $query->search($request->input('q'));
+        }
+
+        return $query;
+    }
+
+    /**
+     * Build the filtered published events query for the student catalog.
+     */
+    public static function studentCatalogQuery(Request $request): Builder
+    {
+        $query = static::query()
+            ->where('status', EventStatus::Published->value)
+            ->withCount('activeRegistrations');
+
+        if ($request->filled('q')) {
+            $query->search($request->input('q'));
+        }
+
+        if ($request->input('availability') === 'upcoming') {
+            $query->where('end_time', '>=', now());
+        }
+
+        return $query->orderBy('start_time');
+    }
+
+    /**
+     * Compute published and upcoming event counts for the student catalog.
+     *
+     * @return array{publishedCount: int, upcomingCount: int}
+     */
+    public static function studentCatalogMetrics(): array
+    {
+        return [
+            'publishedCount' => static::where('status', EventStatus::Published->value)->count(),
+            'upcomingCount' => static::where('status', EventStatus::Published->value)
+                ->where('end_time', '>=', now())
+                ->count(),
+        ];
     }
 
     /**

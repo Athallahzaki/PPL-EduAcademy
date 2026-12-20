@@ -89,16 +89,6 @@ class ScholarshipApplicationController extends Controller
     {
         Gate::authorize('downloadDocument', $application);
 
-        abort_unless(
-            $application->document_path && Storage::disk('local')->exists($application->document_path),
-            404
-        );
-
-        $application->loadMissing(['student:id,name', 'scholarship:id,title']);
-
-        return Storage::disk('local')->download(
-            $application->document_path,
-            $application->downloadFilename()
-        );
+        return $application->downloadDocumentResponse();
     }
 }
