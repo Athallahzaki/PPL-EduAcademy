@@ -76,7 +76,7 @@ abstract class DuskTestCase extends BaseTestCase
         static::setEnvironment($environment);
 
         static::$applicationServer = new Process(
-            [PHP_BINARY, 'artisan', 'serve', '--host=127.0.0.1', '--port='.$port],
+            [PHP_BINARY, 'artisan', 'serve', '--no-reload', '--host=127.0.0.1', '--port='.$port],
             $projectRoot,
             $environment
         );
