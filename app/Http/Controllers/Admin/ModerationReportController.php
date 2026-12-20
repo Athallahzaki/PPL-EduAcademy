@@ -2,19 +2,25 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\ReportStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\HandleModerationReportRequest;
 use App\Models\ModerationReport;
+use App\Models\User;
+use App\Services\ModerationReportService;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
 class ModerationReportController extends Controller
 {
+    public function __construct(
+        private readonly ModerationReportService $moderationReports
+    ) {
+    }
+
     /**
      * Display the moderation reports queue for administrators.
      */
@@ -22,37 +28,18 @@ class ModerationReportController extends Controller
     {
         Gate::authorize('viewAny', ModerationReport::class);
 
-        $query = ModerationReport::query()
-            ->with(['reporter', 'reviewer', 'thread.user', 'thread.subject', 'comment.user']);
+        $query = $this->moderationReports->buildQueueQuery(
+            $request->input('status'),
+            $request->input('type'),
+            $request->input('q')
+        );
 
-        if ($request->filled('status')) {
-            $query->status($request->input('status'));
-        }
+        $reports = $query->paginate(15)->withQueryString();
 
-        if ($request->input('type') === 'thread') {
-            $query->whereNull('comment_id');
-        } elseif ($request->input('type') === 'comment') {
-            $query->whereNotNull('comment_id');
-        }
-
-        if ($request->filled('q')) {
-            $query->search($request->input('q'));
-        }
-
-        $reports = $query->latest('created_at')->paginate(15)->withQueryString();
-
-        $totalCount = ModerationReport::count();
-        $pendingCount = ModerationReport::status(ReportStatus::Pending)->count();
-        $resolvedCount = ModerationReport::status(ReportStatus::Resolved)->count();
-        $dismissedCount = ModerationReport::status(ReportStatus::Dismissed)->count();
-
-        return view('admin.moderation.index', compact(
-            'reports',
-            'totalCount',
-            'pendingCount',
-            'resolvedCount',
-            'dismissedCount'
-        ));
+        return view('admin.moderation.index', [
+            'reports' => $reports,
+            ...$this->moderationReports->statusCounts(),
+        ]);
     }
 
     /**
@@ -63,14 +50,7 @@ class ModerationReportController extends Controller
         Gate::authorize('view', $report);
 
         $report->load(['reporter', 'reviewer', 'thread.user', 'thread.subject', 'comment.user']);
-
-        $relatedReportsCount = ModerationReport::query()
-            ->when(
-                $report->comment_id !== null,
-                fn ($q) => $q->where('comment_id', $report->comment_id),
-                fn ($q) => $q->where('thread_id', $report->thread_id)->whereNull('comment_id')
-            )
-            ->count();
+        $relatedReportsCount = $this->moderationReports->relatedReportsCount($report);
 
         return view('admin.moderation.show', compact('report', 'relatedReportsCount'));
     }
@@ -80,21 +60,13 @@ class ModerationReportController extends Controller
      */
     public function resolve(HandleModerationReportRequest $request, ModerationReport $report): RedirectResponse
     {
-        Gate::authorize('moderate', $report);
-
-        if (! $report->isPending()) {
-            return $this->redirectAfterAction()
-                ->with('error', 'This report has already been reviewed.');
-        }
-
-        $note = filled($request->validated('resolution_note'))
-            ? trim($request->validated('resolution_note'))
-            : null;
-
-        $report->markResolved($request->user(), $note);
-
-        return $this->redirectAfterAction()
-            ->with('success', 'Moderation report marked as resolved.');
+        return $this->handlePendingAction(
+            $request,
+            $report,
+            'moderate',
+            fn (User $reviewer, ?string $note) => $report->markResolved($reviewer, $note),
+            'Moderation report marked as resolved.'
+        );
     }
 
     /**
@@ -102,21 +74,13 @@ class ModerationReportController extends Controller
      */
     public function dismiss(HandleModerationReportRequest $request, ModerationReport $report): RedirectResponse
     {
-        Gate::authorize('moderate', $report);
-
-        if (! $report->isPending()) {
-            return $this->redirectAfterAction()
-                ->with('error', 'This report has already been reviewed.');
-        }
-
-        $note = filled($request->validated('resolution_note'))
-            ? trim($request->validated('resolution_note'))
-            : null;
-
-        $report->markDismissed($request->user(), $note);
-
-        return $this->redirectAfterAction()
-            ->with('success', 'Moderation report dismissed.');
+        return $this->handlePendingAction(
+            $request,
+            $report,
+            'moderate',
+            fn (User $reviewer, ?string $note) => $report->markDismissed($reviewer, $note),
+            'Moderation report dismissed.'
+        );
     }
 
     /**
@@ -124,61 +88,42 @@ class ModerationReportController extends Controller
      */
     public function destroyContent(HandleModerationReportRequest $request, ModerationReport $report): RedirectResponse
     {
-        Gate::authorize('deleteContent', $report);
+        return $this->handlePendingAction(
+            $request,
+            $report,
+            'deleteContent',
+            fn (User $reviewer, ?string $note) => $this->moderationReports->deleteTargetAndResolvePending(
+                $report,
+                $reviewer,
+                $note ?? 'Reported content removed by administrator.'
+            ),
+            'Reported content deleted and report marked as resolved.',
+            'Reported content removed by administrator.'
+        );
+    }
+
+    private function handlePendingAction(
+        HandleModerationReportRequest $request,
+        ModerationReport $report,
+        string $ability,
+        Closure $action,
+        string $successMessage,
+        ?string $defaultNote = null
+    ): RedirectResponse {
+        Gate::authorize($ability, $report);
 
         if (! $report->isPending()) {
             return $this->redirectAfterAction()
                 ->with('error', 'This report has already been reviewed.');
         }
 
-        $note = filled($request->validated('resolution_note'))
-            ? trim($request->validated('resolution_note'))
-            : 'Reported content removed by administrator.';
+        $rawNote = $request->validated('resolution_note');
+        $note = filled($rawNote) ? trim($rawNote) : $defaultNote;
 
-        $reviewer = $request->user();
-
-        DB::transaction(function () use ($report, $reviewer, $note) {
-            if ($report->comment_id !== null) {
-                $comment = $report->comment;
-
-                if ($comment && ! $comment->trashed()) {
-                    $comment->delete();
-                }
-
-                ModerationReport::query()
-                    ->where('comment_id', $report->comment_id)
-                    ->pending()
-                    ->update([
-                        'status' => ReportStatus::Resolved->value,
-                        'reviewed_by' => $reviewer->id,
-                        'reviewed_at' => now(),
-                        'resolution_note' => $note,
-                    ]);
-
-                return;
-            }
-
-            if ($report->thread_id !== null) {
-                $thread = $report->thread;
-
-                if ($thread && ! $thread->trashed()) {
-                    $thread->delete();
-                }
-
-                ModerationReport::query()
-                    ->where('thread_id', $report->thread_id)
-                    ->pending()
-                    ->update([
-                        'status' => ReportStatus::Resolved->value,
-                        'reviewed_by' => $reviewer->id,
-                        'reviewed_at' => now(),
-                        'resolution_note' => $note,
-                    ]);
-            }
-        });
+        $action($request->user(), $note);
 
         return $this->redirectAfterAction()
-            ->with('success', 'Reported content deleted and report marked as resolved.');
+            ->with('success', $successMessage);
     }
 
     private function redirectAfterAction(): RedirectResponse

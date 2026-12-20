@@ -101,4 +101,30 @@ class DiscussionThread extends Model
             $q->where('slug', $subject)->orWhere('name', $subject);
         });
     }
+
+    /**
+     * Scope: sort threads by latest (default), oldest, or popular comment count.
+     */
+    public function scopeSortBy(Builder $query, ?string $sort): Builder
+    {
+        return match ($sort) {
+            'oldest' => $query->oldest('created_at'),
+            'popular' => $query->orderByDesc('comments_count')->latest('created_at'),
+            default => $query->latest('created_at'),
+        };
+    }
+
+    /**
+     * Eager load thread metadata, nested comment tree, and total comment count.
+     */
+    public function loadWithCommentTree(): self
+    {
+        return $this->load([
+            'user',
+            'subject',
+            'rootComments.user',
+            'rootComments.replies.user',
+            'rootComments.replies.replies.user',
+        ])->loadCount('comments');
+    }
 }

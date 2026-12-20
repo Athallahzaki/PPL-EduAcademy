@@ -3,20 +3,14 @@
 namespace App\Http\Requests\Forum;
 
 use App\Models\Comment;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-class StoreCommentRequest extends FormRequest
+class StoreCommentRequest extends CommentRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->isActive() === true;
-    }
-
     public function rules(): array
     {
         return [
-            'comment' => ['required', 'string', 'min:3', 'max:5000'],
+            ...parent::rules(),
             'parent_id' => ['nullable', 'integer', 'exists:comments,id'],
         ];
     }
@@ -39,9 +33,7 @@ class StoreCommentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'comment.required' => 'Comment cannot be empty.',
-            'comment.min' => 'Comment must be at least 3 characters.',
-            'comment.max' => 'Comment must not exceed 5000 characters.',
+            ...parent::messages(),
             'parent_id.exists' => 'The comment you are replying to could not be found.',
         ];
     }

@@ -2,15 +2,8 @@
 
 namespace App\Http\Requests\Forum;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-class StoreModerationReportRequest extends FormRequest
+class StoreModerationReportRequest extends ForumFormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->isActive() === true;
-    }
-
     public function rules(): array
     {
         return [
