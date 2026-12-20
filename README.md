@@ -122,6 +122,43 @@ Or directly using PHPUnit:
 php vendor/phpunit/phpunit/phpunit
 ```
 
+### Running Dusk tests (Browser E2E / UAT)
+
+End-to-end browser tests use **Laravel Dusk** (`tests/Browser/`) with headless Google Chrome and an isolated temporary SQLite database per test class (`tests/DuskTestCase.php`).
+
+#### 1. Prerequisites & one-time setup
+- Ensure **Google Chrome**, **PHP 8.3+ CLI**, **Composer**, and **Node.js** are installed.
+- Before running Dusk, build the Vite assets and install ChromeDriver:
+```bash
+composer install
+npm ci
+npm run build                         # REQUIRED: Dusk loads compiled assets (public/build is git-ignored)
+php artisan dusk:chrome-driver --detect
+php artisan storage:link              # Required so uploaded banners resolve under /storage
+```
+- Make sure `npm run dev` is **stopped** and `public/hot` does **not** exist; otherwise rendered pages will point at the Vite dev server instead of `public/build`.
+- No manual `php artisan serve` or `.env.dusk.local` is required—`DuskTestCase` starts an isolated `php artisan serve --no-reload` instance on a random port automatically.
+
+#### 2. Running Browser tests
+```bash
+# Run all Dusk browser tests
+php artisan dusk
+
+# On Windows non-interactive shells if TTY mode is unsupported:
+php artisan dusk --without-tty
+
+# Run a single Dusk test class or filter by scenario method
+php artisan dusk tests/Browser/InstructorCourseManagementTest.php
+php artisan dusk --filter=test_c01
+```
+- Set `DUSK_HEADLESS_DISABLED=true` (or pass `--browse`) to watch the Chrome window during execution.
+- On failure, Dusk saves screenshots to `tests/Browser/screenshots/` and browser console logs to `tests/Browser/console/`.
+
+#### 3. Upload limits & Troubleshooting
+- **Oversize submission tests (`> 5 MB`)**: Ensure your CLI `php.ini` sets `upload_max_filesize=10M` and `post_max_size=12M`, then run with `DUSK_UPLOAD_LIMITS_OK=1` (otherwise the oversize test skips cleanly).
+- **Chrome / ChromeDriver mismatch**: Run `php artisan dusk:chrome-driver --detect` to align the binary with your installed Chrome version.
+- **Port `9515` already in use**: Terminate any leftover `chromedriver` process before running Dusk, and do not run two Dusk sessions concurrently.
+
 ---
 
 ## 5. Git Workflow & Commit Guidelines
