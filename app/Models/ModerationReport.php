@@ -100,10 +100,13 @@ class ModerationReport extends Model
         $like = '%' . trim($term) . '%';
 
         return $query->where(function (Builder $q) use ($like) {
-            $q->where('reason', 'like', $like)
-                ->orWhereHas('reporter', fn (Builder $rq) => $rq->where('name', 'like', $like))
-                ->orWhereHas('thread', fn (Builder $tq) => $tq->where('title', 'like', $like)->orWhere('content', 'like', $like))
-                ->orWhereHas('comment', fn (Builder $cq) => $cq->where('comment', 'like', $like));
+            $q->where('reason', 'like', $like);
+            $q->orWhereHas('reporter', fn (Builder $rq) => $rq->where('name', 'like', $like));
+            $q->orWhereHas('thread', function (Builder $tq) use ($like) {
+                $tq->where('title', 'like', $like);
+                $tq->orWhere('content', 'like', $like);
+            });
+            $q->orWhereHas('comment', fn (Builder $cq) => $cq->where('comment', 'like', $like));
         });
     }
 
