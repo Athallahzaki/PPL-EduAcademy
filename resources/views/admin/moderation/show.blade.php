@@ -144,7 +144,8 @@
 
         <!-- Moderation Decision Actions -->
         @if ($report->isPending())
-            <x-card class="p-6 space-y-5" x-data="{ note: @js(old('resolution_note', '')) }">
+            <x-card class="p-6">
+                <div class="space-y-5" x-data="{ note: @js(old('resolution_note', '')) }">
                 <div>
                     <h2 class="text-base font-bold text-gray-900">Take Moderation Action</h2>
                     <p class="mt-1 text-xs text-gray-500">
@@ -206,6 +207,7 @@
                             Delete Post &amp; Resolve
                         </x-button>
                     </form>
+                </div>
                 </div>
             </x-card>
         @endif
