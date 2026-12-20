@@ -68,8 +68,8 @@ class StudentAssignmentSubmissionTest extends DuskTestCase
             // A-07: Resubmit with a second file -> single row, old file removed, new file stored
             $this->attachFile($browser, '#file', $secondPdf);
             $browser->press('Save Resubmission')
-                ->waitForText('Your submission has been saved.')
-                ->assertSee('solution-v2.pdf');
+                ->waitForText('solution-v2.pdf')
+                ->assertSee('Your submission has been saved.');
 
             $this->assertDatabaseCount('assignment_submissions', 1);
             $submission->refresh();
@@ -104,11 +104,11 @@ class StudentAssignmentSubmissionTest extends DuskTestCase
         $filesBefore = Storage::disk('local')->files('assignment-submissions/'.$assignment->id);
 
         $this->browse(function (Browser $browser) use ($student, $course, $assignment, $badFiles): void {
-            $browser->loginAs($student)
-                ->visit(route('student.courses.assignments.show', [$course, $assignment]))
-                ->waitForText('Submit Assignment');
+            $browser->loginAs($student);
 
             foreach ($badFiles as $badFile) {
+                $browser->visit(route('student.courses.assignments.show', [$course, $assignment]))
+                    ->waitForText('Submit Assignment');
                 $this->attachFile($browser, '#file', $badFile);
                 $browser->press('Submit Assignment')
                     ->waitForText('The file must be a file of type: pdf, doc, docx, ppt, pptx, xls, xlsx, txt, zip, jpg, jpeg, png.');
@@ -324,19 +324,23 @@ class StudentAssignmentSubmissionTest extends DuskTestCase
                 ->waitForLocation('/student/assignments')
                 ->waitForText('Status Todo Task')
                 ->clickLink('To Do')
-                ->waitForText('Status Todo Task')
-                ->assertDontSee('Status Overdue Task')
+                ->waitUntil("window.location.search.includes('filter=todo')")
+                ->waitUntilMissingText('Status Overdue Task')
+                ->assertSee('Status Todo Task')
                 ->assertDontSee('Status Graded Task')
                 ->clickLink('Overdue')
-                ->waitForText('Status Overdue Task')
-                ->assertDontSee('Status Todo Task')
+                ->waitUntil("window.location.search.includes('filter=overdue')")
+                ->waitUntilMissingText('Status Todo Task')
+                ->assertSee('Status Overdue Task')
                 ->clickLink('Submitted')
-                ->waitForText('Status Submitted Task')
+                ->waitUntil("window.location.search.includes('filter=submitted')")
+                ->waitUntilMissingText('Status Graded Task')
+                ->assertSee('Status Submitted Task')
                 ->assertSee('Status Late Task')
-                ->assertDontSee('Status Graded Task')
                 ->clickLink('Graded')
-                ->waitForText('Status Graded Task')
-                ->assertDontSee('Status Todo Task');
+                ->waitUntil("window.location.search.includes('filter=graded')")
+                ->waitUntilMissingText('Status Todo Task')
+                ->assertSee('Status Graded Task');
 
             // Student dashboard Upcoming Deadlines card shows pending upcoming task
             $browser->visit(route('student.dashboard'))

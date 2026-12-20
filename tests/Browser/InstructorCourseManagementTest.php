@@ -142,16 +142,24 @@ class InstructorCourseManagementTest extends DuskTestCase
 
             // Disallowed GIF and SVG banners
             foreach ([$gifFile, $svgFile] as $badBanner) {
-                $browser->clear('#description')
+                $browser->visit(route('instructor.courses.create'))
+                    ->waitForText('Create Class')
+                    ->type('#title', 'Preserved Course Title')
+                    ->select('#subject_id', (string) $subject->id)
+                    ->select('#level', CourseLevel::Beginner->value)
                     ->type('#description', 'Valid long course description exceeding twenty characters.');
                 $this->attachFile($browser, '#banner', $badBanner);
                 $browser->press('Create Class (Draft)')
-                    ->waitForText('The banner field must be a file of type:');
+                    ->waitUntil("document.body.innerText.includes('The banner field must be an image.') || document.body.innerText.includes('The banner field must be a file of type:') || document.body.innerText.includes('The banner field must have one of the following extensions:')");
             }
 
-            // Oversized 2.5 MB PNG banner: Laravel validates max:2048 when CLI post_max_size allows it;
-            // otherwise PHP built-in server rejects the request with 413 Content Too Large before storing anything.
-            $browser->clear('#description')
+            // Oversized 2.5 MB PNG banner: Laravel validates max:2048 when CLI upload/post limits allow it;
+            // otherwise PHP rejects the upload (UPLOAD_ERR_INI_SIZE -> "The banner failed to upload.") or returns 413.
+            $browser->visit(route('instructor.courses.create'))
+                ->waitForText('Create Class')
+                ->type('#title', 'Preserved Course Title')
+                ->select('#subject_id', (string) $subject->id)
+                ->select('#level', CourseLevel::Beginner->value)
                 ->type('#description', 'Valid long course description exceeding twenty characters.');
             $this->attachFile($browser, '#banner', $oversizePng);
             $browser->press('Create Class (Draft)');
@@ -159,7 +167,7 @@ class InstructorCourseManagementTest extends DuskTestCase
             if ($this->hasSufficientUploadLimits()) {
                 $browser->waitForText('The banner field must not be greater than 2048 kilobytes.');
             } else {
-                $browser->waitForText('413 Content Too Large');
+                $browser->waitUntil("document.body.innerText.includes('The banner failed to upload.') || document.body.innerText.includes('413 Content Too Large') || document.body.innerText.includes('2048 kilobytes')");
             }
         });
 
@@ -376,8 +384,9 @@ class InstructorCourseManagementTest extends DuskTestCase
                 ->assertSee('Suspended')
                 ->type('#q', 'Suspended')
                 ->press('Search')
-                ->waitForText('Suspended Learner')
-                ->assertDontSee('Active Learner');
+                ->waitUntil("window.location.search.includes('q=Suspended')")
+                ->waitUntilMissingText('Active Learner')
+                ->assertSee('Suspended Learner');
 
             // C-16: All factory subjects and 3 levels selectable in create class form
             $browser->visit(route('instructor.courses.create'))

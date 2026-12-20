@@ -25,6 +25,7 @@ class AssignmentGradingTest extends DuskTestCase
     {
         parent::setUp();
 
+        Browser::$waitSeconds = 8;
         $this->cleanDownloadsDirectory();
     }
 
@@ -61,6 +62,7 @@ class AssignmentGradingTest extends DuskTestCase
                 'download.default_directory' => $downloadDir,
                 'download.prompt_for_download' => false,
                 'download.directory_upgrade' => true,
+                'plugins.always_open_pdf_externally' => true,
             ]);
 
         return RemoteWebDriver::create(
@@ -166,6 +168,7 @@ class AssignmentGradingTest extends DuskTestCase
                 ->clear('#feedback')
                 ->type('#feedback', 'Updated grade after second review.')
                 ->press('Save Updated Grade')
+                ->waitForLocation('/instructor/courses/'.$course->id.'/assignments/'.$assignment->id)
                 ->waitForText('Submission graded successfully.')
                 ->assertSee('94');
 

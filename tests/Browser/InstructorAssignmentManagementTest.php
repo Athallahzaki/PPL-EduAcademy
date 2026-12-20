@@ -86,6 +86,7 @@ class InstructorAssignmentManagementTest extends DuskTestCase
 
             $browser->loginAs($instructor)
                 ->visit(route('instructor.courses.assignments.show', [$course, $assignment]))
+                ->waitForText('Draft · Publish')
                 ->press('Draft · Publish')
                 ->waitForText('Assignment published successfully.');
 
@@ -97,11 +98,13 @@ class InstructorAssignmentManagementTest extends DuskTestCase
 
             $browser->loginAs($instructor)
                 ->visit(route('instructor.courses.assignments.show', [$course, $assignment]))
+                ->waitForText('Published · Unpublish')
                 ->press('Published · Unpublish')
                 ->waitForText('Assignment unpublished successfully.');
 
             $browser->loginAs($student)
                 ->visit(route('student.courses.assignments.index', $course))
+                ->waitForText('Course Assignments')
                 ->assertDontSee('Microservice Architecture Essay');
 
             // A-03: Published assignment inside draft module shows hidden notice to instructor & stays hidden from student
@@ -187,20 +190,21 @@ class InstructorAssignmentManagementTest extends DuskTestCase
                 ->assertDontSee('Student SoftDeleted')
                 ->assertDontSee('Student Outsider')
                 ->clickLink('Missing (1)')
-                ->waitForText('Student Missing')
-                ->assertDontSee('Student Graded')
+                ->waitUntilMissingText('Student Graded')
+                ->assertSee('Student Missing')
                 ->clickLink('Graded (1)')
-                ->waitForText('Student Graded')
-                ->assertDontSee('Student Missing')
+                ->waitUntilMissingText('Student Missing')
+                ->assertSee('Student Graded')
                 ->clickLink('All Students (4)')
+                ->waitForText('Student Ontime')
                 ->type('q', 'Student Late')
                 ->keys('input[name="q"]', '{enter}')
-                ->waitForText('Student Late')
-                ->assertDontSee('Student Ontime');
+                ->waitUntilMissingText('Student Ontime')
+                ->assertSee('Student Late');
 
             // A-13: Edit assignment with existing submissions -> type locked, lowering max_score below 85 rejected, valid edit succeeds
             $browser->visit(route('instructor.courses.assignments.edit', [$course, $assignment]))
-                ->waitForText('Submission type cannot be changed')
+                ->waitForText('The submission type is locked to protect student work.')
                 ->assertSee('Locked (submissions exist)')
                 ->assertPresent('input[type="hidden"][name="submission_type"]');
 
@@ -250,7 +254,7 @@ class InstructorAssignmentManagementTest extends DuskTestCase
     public function test_a17_a18_assignment_xss_escaping_and_due_date_shift_toggles_late_flag(): void
     {
         [$instructor, $course] = $this->makeInstructorWithClass();
-        $student = User::factory()->student()->active()->create();
+        $student = User::factory()->student()->active()->create(['name' => 'Due Shift Student']);
         $this->enroll($student, $course);
 
         $module = Module::factory()->published()->create(['course_id' => $course->id]);
@@ -284,14 +288,17 @@ class InstructorAssignmentManagementTest extends DuskTestCase
                 ->waitForText('Edit Assignment');
             $this->setDateTimeLocal($browser, '#due_at', now()->addDays(3));
             $browser->press('Save Changes')
+                ->waitForLocation('/instructor/courses/'.$course->id.'/assignments/'.$assignment->id)
                 ->waitForText('Assignment updated successfully.')
-                ->assertDontSee('Late');
+                ->assertDontSeeIn('tbody', 'Late');
 
-            $browser->visit(route('instructor.courses.assignments.edit', [$course, $assignment]));
+            $browser->visit(route('instructor.courses.assignments.edit', [$course, $assignment]))
+                ->waitForText('Edit Assignment');
             $this->setDateTimeLocal($browser, '#due_at', now()->subDays(2));
             $browser->press('Save Changes')
+                ->waitForLocation('/instructor/courses/'.$course->id.'/assignments/'.$assignment->id)
                 ->waitForText('Assignment updated successfully.')
-                ->assertSee('Late');
+                ->assertSeeIn('tbody', 'Late');
         });
     }
 }

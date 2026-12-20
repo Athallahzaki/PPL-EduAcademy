@@ -153,15 +153,23 @@ class CurriculumManagementTest extends DuskTestCase
                 ->waitForText('The video url field is required when type is video.');
 
             foreach (['javascript:alert(1)', 'ftp://example.com/clip.mp4'] as $badUrl) {
+                $browser->visit(route('instructor.courses.modules.chapters.create', [$course, $module]))
+                    ->waitForText('Add Chapter');
+                $this->waitForAlpine($browser);
+                $browser->click('label:has(input[name="type"][value="video"])')
+                    ->waitFor('#video_url');
                 $browser->script("document.querySelector('#video_url').setAttribute('type', 'text');");
-                $browser->clear('#video_url')
+                $browser->type('#title', 'Invalid Video URL')
+                    ->clear('#video_url')
                     ->type('#video_url', $badUrl)
                     ->press('Create Chapter')
                     ->waitForText('The video url field must be a valid URL.');
             }
 
+            $this->waitForAlpine($browser);
             $browser->script("document.querySelectorAll('[maxlength]').forEach(el => el.removeAttribute('maxlength'));");
             $browser->click('label:has(input[name="type"][value="text"])')
+                ->waitFor('#body')
                 ->clear('#title')
                 ->type('#title', str_repeat('A', 151))
                 ->type('#body', 'Body text')

@@ -105,6 +105,7 @@ class CourseReviewTest extends DuskTestCase
                     "(() => { const review = document.querySelector('section[aria-labelledby=\"course-reviews-heading\"] article p.break-words'); return !!review && review.classList.contains('break-words') && review.scrollWidth <= review.clientWidth + 1; })()",
                     true,
                 )
+                ->waitUntil('Boolean(window.Alpine)')
                 ->click('section[aria-labelledby="course-reviews-heading"] button')
                 ->waitForText('Edit your review')
                 ->click('label:has(input[name="rating"][value="2"])')
@@ -119,7 +120,8 @@ class CourseReviewTest extends DuskTestCase
                 ->assertSeeIn('section[aria-labelledby="course-reviews-heading"]', $longReview)
                 ->assertDontSeeIn('section[aria-labelledby="course-reviews-heading"]', $initialComment);
 
-            $browser->press('Delete my review')
+            $browser->waitUntil('Boolean(window.Alpine)')
+                ->press('Delete my review')
                 ->waitFor('section[aria-labelledby="course-reviews-heading"] [role="dialog"]')
                 ->waitForText('Delete this review?')
                 ->press('Delete review')
@@ -191,6 +193,7 @@ class CourseReviewTest extends DuskTestCase
                 ->assertSee($course->title)
                 ->assertSee($student->name)
                 ->assertSee('1/5')
+                ->waitUntil('Boolean(window.Alpine)')
                 ->press('Hapus')
                 ->waitFor('div[role="dialog"]')
                 ->waitForText('Delete this review?')

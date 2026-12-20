@@ -49,7 +49,8 @@ class StudentCourseContentTest extends DuskTestCase
                 ->assertSee('1 lesson')
                 ->clickLink('Go to Learning Content →')
                 ->waitForLocation('/student/courses/'.$course->id.'/content')
-                ->waitForText('Published Module A')
+                ->waitForText('Course Content Outline')
+                ->assertSee('Published Module A')
                 ->assertSee('Visible Lesson One')
                 ->assertDontSee('Hidden Draft Lesson Two')
                 ->assertDontSee('Hidden Draft Module B')
@@ -58,7 +59,8 @@ class StudentCourseContentTest extends DuskTestCase
 
             $browser->clickLink('Start Learning')
                 ->waitForLocation('/student/courses/'.$course->id.'/modules/'.$publishedModule->id.'/chapters/'.$pubChap->id)
-                ->waitForText('Visible Lesson One');
+                ->waitForText('Back to Content Outline')
+                ->assertSee('Visible Lesson One');
         });
     }
 
@@ -82,14 +84,14 @@ class StudentCourseContentTest extends DuskTestCase
             $browser->loginAs($student)
                 ->visit(route('student.courses.modules.chapters.show', [$course, $mod1, $chap1]))
                 ->waitForText('Intro Lesson')
-                ->assertSeeIn('.max-w-4xl nav', $course->title)
-                ->assertSeeIn('.max-w-4xl nav', 'Module 1')
+                ->assertSeeIn('main .max-w-4xl nav', $course->title)
+                ->assertSeeIn('main .max-w-4xl nav', 'Module 1')
                 ->assertDontSee('Previous:')
                 ->assertSee('Next:')
                 ->clickLink('Next: Final Lesson')
                 ->waitForLocation('/student/courses/'.$course->id.'/modules/'.$mod2->id.'/chapters/'.$chap3->id)
-                ->waitForText('Final Lesson')
-                ->assertSee('Previous:')
+                ->waitForText('Previous:')
+                ->assertSee('Final Lesson')
                 ->assertDontSee('Next:')
                 ->clickLink('Back to Content Outline')
                 ->waitForLocation('/student/courses/'.$course->id.'/content');

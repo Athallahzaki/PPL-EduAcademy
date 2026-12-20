@@ -13,6 +13,13 @@ class StoreChapterRequest extends FormRequest
         return $this->user()->can('manage', $this->route('course'));
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->input('type') === ChapterType::Text->value) {
+            $this->merge(['video_url' => null]);
+        }
+    }
+
     public function rules(): array
     {
         return [
