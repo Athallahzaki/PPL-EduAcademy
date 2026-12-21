@@ -1,4 +1,4 @@
-<x-student.course-layout :course="$course" title="{{ $assignment->title }} - {{ $course->title }}">
+<x-student.course-layout :course="$course" :title="$assignment->title . ' - ' . $course->title">
     <div class="max-w-4xl mx-auto space-y-6">
         @php
             $isArchived = $course->status === \App\Enums\CourseStatus::Archived;

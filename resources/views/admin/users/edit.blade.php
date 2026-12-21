@@ -1,6 +1,6 @@
 <x-layouts.app title="Edit User Account">
     <div class="max-w-2xl mx-auto space-y-6">
-        <x-page-header title="Edit User: {{ $user->name }}" description="Update personal details and manage access role for this account.">
+        <x-page-header :title="'Edit User: ' . $user->name" description="Update personal details and manage access role for this account.">
             <x-slot:actions>
                 <x-button :href="route('admin.users.show', $user)" variant="secondary" size="sm">
 &larr; Back to Details

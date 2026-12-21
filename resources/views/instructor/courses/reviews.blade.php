@@ -1,4 +1,4 @@
-<x-instructor.course-layout :course="$course" title="Reviews - {{ $course->title }}">
+<x-instructor.course-layout :course="$course" :title="'Reviews - ' . $course->title">
     <div class="space-y-6">
         <section class="rounded-xl border border-slate-100 bg-white p-6 shadow-sm">
             <h2 class="text-lg font-bold text-slate-900">Student reviews</h2>

@@ -1,4 +1,4 @@
-<x-instructor.course-layout :course="$course" title="Edit Module - {{ $module->title }}">
+<x-instructor.course-layout :course="$course" :title="'Edit Module - ' . $module->title">
     <div class="max-w-2xl mx-auto space-y-6">
         <div class="flex items-center justify-between">
             <div>

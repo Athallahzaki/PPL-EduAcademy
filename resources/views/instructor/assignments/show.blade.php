@@ -1,4 +1,4 @@
-<x-instructor.course-layout :course="$course" title="{{ $assignment->title }} - {{ $course->title }}">
+<x-instructor.course-layout :course="$course" :title="$assignment->title . ' - ' . $course->title">
     <div class="space-y-6">
         {{-- Header Card --}}
         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-4">

@@ -1,7 +1,7 @@
-<x-layouts.app title="User: {{ $user->name }}">
+<x-layouts.app :title="'User: ' . $user->name">
     <div class="max-w-4xl mx-auto space-y-6">
         <!-- Page Header -->
-        <x-page-header title="{{ $user->name }}" description="Detailed account overview and management actions.">
+        <x-page-header :title="$user->name" description="Detailed account overview and management actions.">
             <x-slot:actions>
                 <x-button :href="route('admin.users.index')" variant="secondary" size="sm">&larr; Back to Accounts</x-button>
                 <x-button :href="route('admin.users.edit', $user)" size="sm">Edit Details</x-button>

@@ -1,4 +1,4 @@
-<x-instructor.course-layout :course="$course" title="Curriculum - {{ $course->title }}">
+<x-instructor.course-layout :course="$course" :title="'Curriculum - ' . $course->title">
     <div class="space-y-6">
         {{-- Toolbar / Info Header --}}
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-xl border border-gray-200 shadow-xs">

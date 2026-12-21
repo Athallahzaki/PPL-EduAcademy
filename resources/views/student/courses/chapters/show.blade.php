@@ -1,4 +1,4 @@
-<x-student.course-layout :course="$course" title="{{ $chapter->title }} - {{ $course->title }}">
+<x-student.course-layout :course="$course" :title="$chapter->title . ' - ' . $course->title">
     <div class="max-w-4xl mx-auto space-y-6">
         {{-- Navigation & Breadcrumb --}}
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-gray-200 shadow-xs">

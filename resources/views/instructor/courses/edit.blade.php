@@ -1,4 +1,4 @@
-<x-layouts.app title="Edit Class: {{ $course->title }}">
+<x-layouts.app :title="'Edit Class: ' . $course->title">
     <div class="max-w-3xl mx-auto space-y-6">
         <x-page-header title="Edit Class Details" description="Modify title, description, subject category, or banner image.">
             <x-slot:actions>

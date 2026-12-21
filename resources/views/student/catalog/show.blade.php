@@ -1,4 +1,4 @@
-<x-layouts.app title="{{ $course->title }}">
+<x-layouts.app :title="$course->title">
     <div class="space-y-6 max-w-5xl mx-auto">
         <!-- Back Navigation -->
         <div>

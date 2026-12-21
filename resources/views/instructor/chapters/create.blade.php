@@ -1,4 +1,4 @@
-<x-instructor.course-layout :course="$course" title="Create Chapter - {{ $module->title }}">
+<x-instructor.course-layout :course="$course" :title="'Create Chapter - ' . $module->title">
     <div class="max-w-3xl mx-auto space-y-6"
         x-data="{
             type: '{{ old('type', 'text') }}',

@@ -1,4 +1,4 @@
-<x-instructor.course-layout :course="$course" title="Preview: {{ $chapter->title }}">
+<x-instructor.course-layout :course="$course" :title="'Preview: ' . $chapter->title">
     <div class="max-w-4xl mx-auto space-y-6">
         {{-- Preview Banner (§6.4) --}}
         <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-900 shadow-xs">

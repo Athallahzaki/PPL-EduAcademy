@@ -4,7 +4,7 @@
     $studentInitial = strtoupper(mb_substr($student?->name ?? '?', 0, 1));
 @endphp
 
-<x-instructor.course-layout :course="$course" title="Grade: {{ $studentName }} - {{ $assignment->title }}">
+<x-instructor.course-layout :course="$course" :title="'Grade: ' . $studentName . ' - ' . $assignment->title">
     <div class="max-w-4xl mx-auto space-y-6">
         <div class="flex items-center justify-between">
             <div>
