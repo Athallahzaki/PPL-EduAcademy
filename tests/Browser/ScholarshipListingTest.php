@@ -65,7 +65,8 @@ class ScholarshipListingTest extends DuskTestCase
                 ->value('#start_date', $startDate)
                 ->value('#deadline', $deadline)
                 ->type('#requirements', $requirements)
-                ->press('Publish Scholarship');
+                ->press('Publish Scholarship')
+                ->waitForText('Scholarship published successfully.');
 
             $scholarship = Scholarship::query()->where('title', $title)->firstOrFail();
 

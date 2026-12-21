@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class StudentSubmissionService
 {
@@ -37,6 +38,12 @@ class StudentSubmissionService
                     ->where('student_id', $student->id)
                     ->lockForUpdate()
                     ->first();
+
+                if ($existing?->isGraded()) {
+                    throw ValidationException::withMessages([
+                        'file' => 'This submission has been graded and is locked.',
+                    ]);
+                }
 
                 $oldPath = $existing?->file_path;
                 $data = $this->buildSubmissionPayload(

@@ -32,7 +32,7 @@ class SubmissionController extends Controller
             assignment: $assignment,
             student: $request->user(),
             answerText: $request->input('answer_text'),
-            hasAnswerField: $request->filled('answer_text'),
+            hasAnswerField: $request->has('answer_text'),
             file: $request->file('file'),
         );
 

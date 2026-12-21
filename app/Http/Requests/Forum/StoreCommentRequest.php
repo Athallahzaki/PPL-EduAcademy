@@ -4,6 +4,7 @@ namespace App\Http\Requests\Forum;
 
 use App\Models\Comment;
 use Illuminate\Validation\Validator;
+use Illuminate\Validation\Rule;
 
 class StoreCommentRequest extends CommentRequest
 {
@@ -11,7 +12,7 @@ class StoreCommentRequest extends CommentRequest
     {
         return [
             ...parent::rules(),
-            'parent_id' => ['nullable', 'integer', 'exists:comments,id'],
+            'parent_id' => ['nullable', 'integer', Rule::exists('comments', 'id')->whereNull('deleted_at')],
         ];
     }
 

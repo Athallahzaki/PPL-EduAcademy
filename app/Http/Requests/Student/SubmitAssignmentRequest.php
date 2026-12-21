@@ -60,6 +60,10 @@ class SubmitAssignmentRequest extends FormRequest
                 if (!$hasAnswerText) {
                     $validator->errors()->add('answer_text', 'A written text answer is required for this assignment.');
                 }
+                
+                if ($hasNewFile) {
+                    $validator->errors()->add('file', 'This assignment accepts text answers only.');
+                }
             } elseif ($assignment->submission_type === SubmissionType::Both) {
                 if (!$hasNewFile && !$hasExistingFile && !$hasAnswerText) {
                     $validator->errors()->add('file', 'Please provide either a file upload or a written text answer.');

@@ -68,7 +68,7 @@ class AdminEventManagementTest extends DuskTestCase
             $end = now()->addDays(5)->setTime(12, 0)->format('Y-m-d\TH:i');
 
             $browser->value('#title', $title)
-                ->value('#speaker', 'Dr. Sarah Jenkins')
+                ->value('#speaker', 'Dr. Sarah Jane Smith')
                 ->select('#status', 'published')
                 ->value('#description', $description)
                 ->select('#venue_type', 'platform')
@@ -78,14 +78,18 @@ class AdminEventManagementTest extends DuskTestCase
             $this->setDateTimeLocal($browser, '#start_time', $start);
             $this->setDateTimeLocal($browser, '#end_time', $end);
 
-            $browser->press('Publish Event');
+            $browser->press('Publish Event')
+                ->waitForText('Event created successfully.')
+                ->waitForText($title);
+
+            $event = Event::query()->where('title', $title)->firstOrFail();
 
             $event = Event::query()->where('title', $title)->firstOrFail();
 
             $browser->waitForLocation('/admin/events/'.$event->id)
                 ->waitForText('Event created successfully.')
                 ->assertSeeIn('main', $title)
-                ->assertSeeIn('main', 'Dr. Sarah Jenkins')
+                ->assertSeeIn('main', 'Dr. Sarah Jane Smith')
                 ->assertSeeIn('main', 'Online Platform');
 
             $this->assertSame($admin->id, $event->admin_id);
