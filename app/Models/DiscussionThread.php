@@ -122,8 +122,11 @@ class DiscussionThread extends Model
         return $this->load([
             'user',
             'subject',
+            'rootComments' => fn ($q) => $q->withTrashed(),
             'rootComments.user',
+            'rootComments.replies' => fn ($q) => $q->withTrashed(),
             'rootComments.replies.user',
+            'rootComments.replies.replies' => fn ($q) => $q->withTrashed(),
             'rootComments.replies.replies.user',
         ])->loadCount('comments');
     }

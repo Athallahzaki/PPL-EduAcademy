@@ -55,7 +55,8 @@ class Course extends Model
      */
     public function instructor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'instructor_id');
+        return $this->belongsTo(User::class, 'instructor_id')
+            ->withDefault(['name' => 'Instructor unavailable']);
     }
 
     /**
@@ -203,6 +204,11 @@ class Course extends Model
             && $this->instructor !== null
             && $this->instructor->status === AccountStatus::Active
             && ! $this->instructor->trashed();
+    }
+
+    public function liveSessions(): HasMany
+    {
+        return $this->hasMany(LiveSession::class);
     }
 }
 

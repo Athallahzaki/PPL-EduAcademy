@@ -11,6 +11,7 @@ use App\Models\ScholarshipApplication;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ScholarshipApplicationController extends Controller
@@ -24,14 +25,22 @@ class ScholarshipApplicationController extends Controller
 
         $path = $request->file('document')->store('scholarship-documents', 'local');
 
-        ScholarshipApplication::create([
-            'scholarship_id' => $scholarship->id,
-            'student_id' => $request->user()->id,
-            'document_path' => $path,
-            'notes' => $request->validated('notes'),
-            'status' => ScholarshipApplicationStatus::Pending,
-            'applied_at' => now(),
-        ]);
+        try {
+            ScholarshipApplication::create([
+                'scholarship_id' => $scholarship->id,
+                'student_id' => $request->user()->id,
+                'document_path' => $path,
+                'notes' => $request->validated('notes'),
+                'status' => ScholarshipApplicationStatus::Pending,
+                'applied_at' => now(),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            Storage::disk('local')->delete($path);
+
+            return redirect()->route('student.scholarships.show', $scholarship)
+                ->with('error', 'You have already applied for this scholarship.');
+        }
+
 
         return redirect()->route('student.scholarships.show', $scholarship)
             ->with('success', 'Scholarship application submitted successfully.');

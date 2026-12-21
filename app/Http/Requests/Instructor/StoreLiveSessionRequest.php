@@ -18,7 +18,7 @@ class StoreLiveSessionRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'platform' => ['required', Rule::in(['zoom', 'google_meet', 'teams', 'other'])],
-            'meeting_url' => ['required', 'url', 'max:500'],
+            'meeting_url' => ['required', 'url:http,https', 'max:500'],
             'meeting_id' => ['nullable', 'string', 'max:100'],
             'passcode' => ['nullable', 'string', 'max:100'],
             'scheduled_at' => ['required', 'date'],

@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\AccountStatus;
 use App\Enums\Role;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class UserPolicy
 {
@@ -43,7 +44,7 @@ class UserPolicy
     /**
      * Determine whether the user can delete the model.
      */
-    public function delete(User $actor, User $target): bool
+    public function delete(User $actor, User $target): bool|Response
     {
         if (! $actor->isAdmin()) {
             return false;
@@ -57,6 +58,11 @@ class UserPolicy
         // The last active admin MUST NOT be deleted
         if ($target->isAdmin() && $target->isActive() && User::activeAdminCount() <= 1) {
             return false;
+        }
+
+        // Instructors should not be deleted when they still have courses
+        if ($target->courses()->exists()) {
+            return Response::deny('This instructor still owns courses. Suspend the account instead.');
         }
 
         return true;
@@ -81,7 +87,7 @@ class UserPolicy
     /**
      * Determine whether the actor can change the target's role.
      */
-    public function changeRole(User $actor, User $target, Role $newRole): bool
+    public function changeRole(User $actor, User $target, Role $newRole): bool|Response
     {
         if (! $actor->isAdmin()) {
             return false;
@@ -95,6 +101,10 @@ class UserPolicy
         // The last active admin MUST NOT be demoted
         if ($target->isAdmin() && $target->isActive() && $newRole !== Role::Admin && User::activeAdminCount() <= 1) {
             return false;
+        }
+
+        if ($target->isInstructor() && $newRole !== Role::Instructor && $target->courses()->exists()) {
+            return Response::deny("Reassign or remove this instructor's courses first.");
         }
 
         return true;

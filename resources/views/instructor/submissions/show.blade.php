@@ -1,4 +1,10 @@
-<x-instructor.course-layout :course="$course" title="Grade: {{ $submission->student->name }} - {{ $assignment->title }}">
+@php
+    $student = $submission->student;
+    $studentName = $student?->name ?? 'Deleted Student';
+    $studentInitial = strtoupper(mb_substr($student?->name ?? '?', 0, 1));
+@endphp
+
+<x-instructor.course-layout :course="$course" title="Grade: {{ $studentName }} - {{ $assignment->title }}">
     <div class="max-w-4xl mx-auto space-y-6">
         <div class="flex items-center justify-between">
             <div>
@@ -7,7 +13,7 @@
                     <span>&rsaquo;</span>
                     <a href="{{ route('instructor.courses.assignments.show', [$course, $assignment]) }}" class="hover:underline">{{ $assignment->title }}</a>
                     <span>&rsaquo;</span>
-                    <span class="text-gray-900 font-semibold">{{ $submission->student->name }}</span>
+                    <span class="text-gray-900 font-semibold">{{ $studentName }}</span>
                 </nav>
                 <h2 class="text-xl font-bold text-gray-900">Submission Review</h2>
             </div>
@@ -24,19 +30,23 @@
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-3">
                             <span class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center">
-                                {{ substr($submission->student->name, 0, 1) }}
+                                {{ $studentInitial }}
                             </span>
                             <div>
                                 <h3 class="text-sm font-bold text-gray-900">
-                                    <x-user-name :user="$submission->student" />
+                                    @if($student)
+                                        <x-user-name :user="$student" />
+                                    @else
+                                        <span>Deleted Student</span>
+                                    @endif
                                 </h3>
-                                <p class="text-xs text-gray-500">{{ $submission->student->email }}</p>
+                                <p class="text-xs text-gray-500">{{ $student?->email ?? 'Account no longer available' }}</p>
                             </div>
                         </div>
 
                         <div class="text-right">
                             <span class="text-xs text-gray-500 block">Submitted At</span>
-                            <span class="text-xs font-semibold text-gray-900">{{ $submission->submitted_at->format('d M Y, H:i') }} WIB</span>
+                            <span class="text-xs font-semibold text-gray-900">{{ $submission->submitted_at?->format('d M Y, H:i') ?? 'N/A' }} WIB</span>
                             @if($submission->isLate())
                                 <span class="inline-flex px-2 py-0.5 rounded text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-200 mt-1">
                                     Late Submission
@@ -53,7 +63,7 @@
                         <div class="flex items-center justify-between p-3.5 bg-gray-50 rounded-lg border border-gray-200">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <svg class="w-6 h-6 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 0 01-2 2z"/>
                                 </svg>
                                 <span class="text-sm font-medium text-gray-900 truncate" title="{{ $submission->original_filename }}">
                                     {{ $submission->original_filename }}

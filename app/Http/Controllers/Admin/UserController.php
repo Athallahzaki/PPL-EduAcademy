@@ -135,6 +135,14 @@ class UserController extends Controller
             if ($newRole === Role::Admin && $user->onboarded_at === null) {
                 $user->onboarded_at = now();
             }
+
+            // Restart onboarding with new set on role change
+            $needsOnboarding = ($newRole === Role::Instructor && ! $user->instructorProfile)
+                || ($newRole === Role::Student && ! $user->education_level);
+
+            if ($needsOnboarding) {
+                $user->onboarded_at = null;
+            }
         }
 
         $user->name = $request->name;

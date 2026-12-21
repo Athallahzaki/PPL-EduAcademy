@@ -1,5 +1,33 @@
 @if (session('temporary_password'))
-    <div x-data="{ copied: false }" class="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-5 shadow-sm">
+    <div
+        x-data="{
+            copied: false,
+            failed: false,
+            async copy() {
+                const text = this.$refs.password.textContent.trim();
+                this.failed = false;
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(text);
+                    } else {
+                        const area = document.createElement('textarea');
+                        area.value = text;
+                        area.style.position = 'fixed';
+                        area.style.opacity = '0';
+                        document.body.appendChild(area);
+                        area.select();
+                        const ok = document.execCommand('copy');
+                        area.remove();
+                        if (! ok) throw new Error('copy failed');
+                    }
+                    this.copied = true;
+                    setTimeout(() => this.copied = false, 2000);
+                } catch (error) {
+                    this.failed = true;
+                }
+            }
+        }"
+        class="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-5 shadow-sm">
         <div class="flex items-start gap-4">
             <div class="rounded-lg bg-amber-100 p-2 text-amber-700">
                 <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -11,20 +39,19 @@
                 <p class="mt-1 text-xs text-amber-800">
                     This password is shown <strong>only once</strong> and is not stored in plain text. Please copy and deliver it securely to the user.
                 </p>
-                <div class="mt-3 flex items-center gap-3">
-                    <code class="rounded-lg bg-white px-3 py-1.5 font-mono text-sm font-bold text-gray-900 border border-amber-200 select-all tracking-wider">
+                <div class="mt-3 flex flex-wrap items-center gap-3">
+                    <code x-ref="password" class="break-all rounded-lg bg-white px-3 py-1.5 font-mono text-sm font-bold text-gray-900 border border-amber-200 select-all tracking-wider">
                         {{ session('temporary_password') }}
                     </code>
                     <button
                         type="button"
-                        @click="navigator.clipboard.writeText('{{ session('temporary_password') }}'); copied = true; setTimeout(() => copied = false, 2000)"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-amber-700 transition-colors"
+                        @click="copy"
+                        class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-amber-700 transition-colors"
                     >
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.849A1.996 1.996 0 0014.5 3.5h-5a2 2 0 00-2 2v1m10.666-.651A1.996 1.996 0 0118.5 6.5v13a2 2 0 01-2 2h-9a2 2 0 01-2-2v-1m10.666-14.651a2.003 2.003 0 00-2-1.349H9.5a2 2 0 00-2 1.349m12 0v1m-12-1v1m0 0a2 2 0 002 2h6a2 2 0 002-2" />
-                        </svg>
+                        <x-icon name="clipboard" class="h-4 w-4 shrink-0" />
                         <span x-text="copied ? 'Copied!' : 'Copy Password'">Copy Password</span>
                     </button>
+                    <span x-show="failed" x-cloak class="text-xs text-red-600">Copy failed. Select the password and copy it manually.</span>
                 </div>
             </div>
         </div>
@@ -110,4 +137,3 @@
         </div>
     </div>
 @endif
-

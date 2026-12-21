@@ -23,6 +23,7 @@ class UserPasswordResetController extends Controller
 
         $user->password = Hash::make($temporaryPassword);
         $user->must_change_password = true;
+        $user->setRememberToken(Str::random(60));
         $user->save();
 
         // Invalidate all existing sessions for this user

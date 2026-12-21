@@ -9,12 +9,13 @@ use App\Models\Course;
 use App\Models\LiveSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Gate;
 
 class LiveSessionController extends Controller
 {
     public function index(Course $course): View
     {
-        $this->authorize('viewAny', [LiveSession::class, $course]);
+        Gate::authorize('viewAny', [LiveSession::class, $course]);
 
         $liveSessions = $course->liveSessions()
             ->orderByDesc('scheduled_at')
@@ -25,7 +26,7 @@ class LiveSessionController extends Controller
 
     public function create(Course $course): View
     {
-        $this->authorize('create', [LiveSession::class, $course]);
+        Gate::authorize('create', [LiveSession::class, $course]);
 
         return view('instructor.live-sessions.create', compact('course'));
     }
@@ -46,7 +47,7 @@ class LiveSessionController extends Controller
     public function edit(Course $course, LiveSession $liveSession): View
     {
         abort_unless($liveSession->course_id === $course->id, 404);
-        $this->authorize('update', $liveSession);
+        Gate::authorize('update', $liveSession);
 
         return view('instructor.live-sessions.edit', compact('course', 'liveSession'));
     }
@@ -65,7 +66,7 @@ class LiveSessionController extends Controller
     public function destroy(Course $course, LiveSession $liveSession): RedirectResponse
     {
         abort_unless($liveSession->course_id === $course->id, 404);
-        $this->authorize('delete', $liveSession);
+        Gate::authorize('delete', $liveSession);
 
         $liveSession->delete();
 

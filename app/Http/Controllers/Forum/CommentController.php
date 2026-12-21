@@ -40,6 +40,7 @@ class CommentController extends Controller
      */
     public function update(UpdateCommentRequest $request, Comment $comment): RedirectResponse
     {
+        abort_if(! $comment->thread, 404);
         Gate::authorize('update', $comment);
 
         $comment->update([
@@ -56,6 +57,7 @@ class CommentController extends Controller
      */
     public function destroy(Comment $comment): RedirectResponse
     {
+        abort_if(! $comment->thread, 404);
         Gate::authorize('delete', $comment);
 
         $thread = $comment->thread;

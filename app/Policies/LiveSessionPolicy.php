@@ -14,7 +14,7 @@ class LiveSessionPolicy
             return true;
         }
 
-        return $course->enrollments()->where('user_id', $user->id)->exists();
+        return $course->enrollments()->where('student_id', $user->id)->exists();
     }
 
     public function create(User $user, Course $course): bool

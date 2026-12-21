@@ -35,13 +35,18 @@ abstract class EventFormRequest extends FormRequest
      */
     public function rules(): array
     {
+        $event = $this->route('event');
+        $input = $this->input('start_time');
+
+        $startUnchanged = $event && is_string($input) && strtotime($input) !== false
+            && date('Y-m-d H:i', strtotime($input)) === $event->start_time->format('Y-m-d H:i');
+        
         return [
             'title' => ['required', 'string', 'max:255'],
             'description' => [
                 'required',
                 'string',
                 'max:65535',
-                'regex:/^(?=.*[A-Za-z0-9])[A-Za-z0-9\s.,\-]+$/',
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     $alnumCount = strlen(preg_replace('/[^A-Za-z0-9]/', '', (string) $value) ?? '');
 
@@ -65,7 +70,11 @@ abstract class EventFormRequest extends FormRequest
                 'max:500',
             ],
             'quota' => ['nullable', 'integer', 'min:1', 'max:100000'],
-            'start_time' => ['required', 'date', 'after_or_equal:tomorrow'],
+            'start_time' => array_filter([
+                'required',
+                'date',
+                $startUnchanged ? null : 'after_or_equal:tomorrow',
+            ]),
             'end_time' => ['required', 'date', 'after:start_time'],
             'status' => ['required', Rule::enum(EventStatus::class)],
         ];
@@ -79,7 +88,6 @@ abstract class EventFormRequest extends FormRequest
         return [
             'description.required' => 'The event description is required and cannot be empty.',
             'description.min' => 'The event description must be at least 20 characters.',
-            'description.regex' => 'The event description must contain letters or numbers only (no empty spaces or invalid symbols).',
             'location.required' => 'Please enter the venue name or address.',
             'meeting_url.required' => 'Please enter a valid meeting link for an online platform event.',
             'meeting_url.url' => 'The meeting link must be a valid URL starting with http:// or https://.',
