@@ -19,7 +19,7 @@ class UpdateAnnouncementRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string', 'max:65535'],
-            'image_url' => ['nullable', 'url', 'max:255'],
+            'image_url' => ['nullable', 'url:http,https', 'max:255'],
             'is_active' => ['required', 'boolean'],
         ];
     }

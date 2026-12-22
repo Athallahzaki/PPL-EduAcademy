@@ -16,7 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class Course extends Model
 {
@@ -176,10 +179,14 @@ class Course extends Model
      */
     public function deleteBanner(): void
     {
-        if ($this->banner_path) {
-            Storage::disk('public')->delete($this->banner_path);
-            $this->banner_path = null;
+        if (! $this->banner_path) {
+            return;
         }
+
+        $currentPath = $this->banner_path;
+        $this->banner_path = null;
+
+        $this->deleteStoredBanner($currentPath);
     }
 
     /**
@@ -191,8 +198,41 @@ class Course extends Model
             return;
         }
 
-        $this->deleteBanner();
-        $this->banner_path = $banner->store('course-banners', 'public');
+        $oldPath = $this->banner_path;
+        $newPath = $banner->store('course-banners', 'public');
+
+        if (! $newPath) {
+            throw new \RuntimeException('Failed to store the new course banner.');
+        }
+
+        $this->banner_path = $newPath;
+
+        if ($oldPath && $oldPath !== $newPath) {
+            $this->deleteStoredBanner($oldPath);
+        }
+    }
+
+    /**
+     * Remove a specific banner file from public storage after commit without mutating model state.
+     */
+    private function deleteStoredBanner(string $path): void
+    {
+        $disk = Storage::disk('public');
+        $modelKey = $this->getKey();
+
+        DB::afterCommit(function () use ($disk, $path, $modelKey): void {
+            try {
+                if ($disk->exists($path)) {
+                    $disk->delete($path);
+                }
+            } catch (Throwable $e) {
+                Log::warning('Failed to delete course banner.', [
+                    'course_id' => $modelKey,
+                    'path' => $path,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        });
     }
 
     /**

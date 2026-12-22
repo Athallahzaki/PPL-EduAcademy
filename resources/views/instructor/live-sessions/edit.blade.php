@@ -1,4 +1,4 @@
-<x-instructor.course-layout :course="$course">
+<x-instructor.course-layout :course="$course" :title="'Edit Live Session - ' . $liveSession->title">
     <x-card>
         <form method="POST" action="{{ route('instructor.courses.live-sessions.update', [$course, $liveSession]) }}">
             @method('PUT')

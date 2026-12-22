@@ -23,11 +23,6 @@ return [
             'active' => 'instructor.courses.assignments.*',
         ], // Reserved for PBI-13
         [
-            'label' => 'Live Sessions',
-            'route' => 'instructor.courses.sessions.index',
-            'active' => 'instructor.courses.sessions.*',
-        ], // Reserved for PBI-05
-        [
             'label' => 'Quizzes',
             'route' => 'instructor.courses.quizzes.index',
             'active' => 'instructor.courses.quizzes.*',
@@ -38,7 +33,7 @@ return [
             'active' => 'instructor.courses.reviews.*',
         ],
         [
-            'label' => 'Sesi Live',
+            'label' => 'Live Sessions',
             'route' => 'instructor.courses.live-sessions.index',
             'active' => 'instructor.courses.live-sessions.*',
         ], // Reserved for PBI-05
@@ -71,7 +66,7 @@ return [
             'active' => 'student.courses.quizzes.*',
         ], // Reserved for PBI-06
         [
-            'label' => 'Sesi Live',
+            'label' => 'Live Sessions',
             'route' => 'student.courses.live-sessions.index',
             'active' => 'student.courses.live-sessions.*',
         ], // Reserved for PBI-09

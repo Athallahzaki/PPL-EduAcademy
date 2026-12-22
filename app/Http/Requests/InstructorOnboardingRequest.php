@@ -25,7 +25,7 @@ class InstructorOnboardingRequest extends FormRequest
             'bio' => ['required', 'string', 'max:1000'],
             'expertise' => ['required', 'string', 'max:255'],
             'cv' => ['required', 'file', 'mimes:pdf', 'max:2048'],
-            'portfolio_url' => ['nullable', 'url', 'max:255'],
+            'portfolio_url' => ['nullable', 'url:http,https', 'max:255'],
         ];
     }
 }

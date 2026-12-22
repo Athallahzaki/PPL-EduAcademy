@@ -79,6 +79,8 @@ return Application::configure(basePath: dirname(__DIR__))
             $errorBag = (new ViewErrorBag)->put('default', new MessageBag([
                 'file' => [$message],
                 'banner' => [$message],
+                'cv' => [$message],
+                'document' => [$message],
             ]));
 
             $session->flash('errors', $errorBag);
