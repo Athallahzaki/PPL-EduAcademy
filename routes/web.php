@@ -14,6 +14,8 @@ use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\Instructor;
 use App\Http\Controllers\Student;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Instructor\QuizController as InstructorQuizController;
+use App\Http\Controllers\Student\QuizController as StudentQuizController;
 
 // Public entry point
 Route::get('/', HomeController::class)->name('home');
@@ -79,6 +81,17 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::patch('courses/{course}/status', [Instructor\CourseStatusController::class, 'update'])->name('courses.status');
         Route::get('courses/{course}/students', [Instructor\CourseStudentController::class, 'index'])->name('courses.students');
         Route::get('courses/{course}/reviews', [CourseReviewController::class, 'instructorIndex'])->name('courses.reviews.index');
+
+        // PBI-06
+        Route::prefix('instructor')->name('instructor.')->group(function () {
+        Route::resource('quizzes', InstructorQuizController::class);
+        Route::post('quizzes/{quiz}/questions', [InstructorQuizController::class, 'storeQuestion'])
+            ->name('quizzes.questions.store');
+        Route::delete('quizzes/{quiz}/questions/{question}', [InstructorQuizController::class, 'destroyQuestion'])
+            ->name('quizzes.questions.destroy');
+        Route::get('quizzes/{quiz}/results', [InstructorQuizController::class, 'results'])
+            ->name('quizzes.results');
+         });
 
         // Curriculum Management (PBI-12)
         Route::resource('courses.modules', Instructor\ModuleController::class)->except(['show'])->scoped();
@@ -152,6 +165,14 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::get('events/{event}', [Student\EventController::class, 'show'])->name('events.show');
         Route::post('events/{event}/rsvp', [Student\EventRsvpController::class, 'store'])->name('events.rsvp.store');
         Route::delete('events/{event}/rsvp', [Student\EventRsvpController::class, 'destroy'])->name('events.rsvp.destroy');
+
+        // PBI-06
+        Route::prefix('student')->name('student.')->group(function () {
+        Route::get('quizzes', [StudentQuizController::class, 'index'])->name('quizzes.index');
+        Route::get('quizzes/{quiz}', [StudentQuizController::class, 'show'])->name('quizzes.show');
+        Route::post('quizzes/{quiz}/submit', [StudentQuizController::class, 'submit'])->name('quizzes.submit');
+        Route::get('quiz-attempts/{attempt}/result', [StudentQuizController::class, 'result'])->name('quizzes.result');
+        });
 
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
     });
