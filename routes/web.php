@@ -14,8 +14,6 @@ use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\Instructor;
 use App\Http\Controllers\Student;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Instructor\QuizController as InstructorQuizController;
-use App\Http\Controllers\Student\QuizController as StudentQuizController;
 
 // Public entry point
 Route::get('/', HomeController::class)->name('home');
@@ -84,12 +82,12 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
 
         // PBI-06
         Route::prefix('instructor')->name('instructor.')->group(function () {
-        Route::resource('quizzes', InstructorQuizController::class);
-        Route::post('quizzes/{quiz}/questions', [InstructorQuizController::class, 'storeQuestion'])
+        Route::resource('quizzes', Instructor\QuizController::class);
+        Route::post('quizzes/{quiz}/questions', [Instructor\QuizController::class, 'storeQuestion'])
             ->name('quizzes.questions.store');
-        Route::delete('quizzes/{quiz}/questions/{question}', [InstructorQuizController::class, 'destroyQuestion'])
+        Route::delete('quizzes/{quiz}/questions/{question}', [Instructor\QuizController::class, 'destroyQuestion'])
             ->name('quizzes.questions.destroy');
-        Route::get('quizzes/{quiz}/results', [InstructorQuizController::class, 'results'])
+        Route::get('quizzes/{quiz}/results', [Instructor\QuizController::class, 'results'])
             ->name('quizzes.results');
          });
 
@@ -168,10 +166,10 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
 
         // PBI-06
         Route::prefix('student')->name('student.')->group(function () {
-        Route::get('quizzes', [StudentQuizController::class, 'index'])->name('quizzes.index');
-        Route::get('quizzes/{quiz}', [StudentQuizController::class, 'show'])->name('quizzes.show');
-        Route::post('quizzes/{quiz}/submit', [StudentQuizController::class, 'submit'])->name('quizzes.submit');
-        Route::get('quiz-attempts/{attempt}/result', [StudentQuizController::class, 'result'])->name('quizzes.result');
+        Route::get('quizzes', [Student\QuizController::class, 'index'])->name('quizzes.index');
+        Route::get('quizzes/{quiz}', [Student\QuizController::class, 'show'])->name('quizzes.show');
+        Route::post('quizzes/{quiz}/submit', [Student\QuizController::class, 'submit'])->name('quizzes.submit');
+        Route::get('quiz-attempts/{attempt}/result', [Student\QuizController::class, 'result'])->name('quizzes.result');
         });
 
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
