@@ -80,6 +80,17 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::get('courses/{course}/students', [Instructor\CourseStudentController::class, 'index'])->name('courses.students');
         Route::get('courses/{course}/reviews', [CourseReviewController::class, 'instructorIndex'])->name('courses.reviews.index');
 
+        // PBI-06
+        Route::prefix('instructor')->name('instructor.')->group(function () {
+        Route::resource('quizzes', Instructor\QuizController::class);
+        Route::post('quizzes/{quiz}/questions', [Instructor\QuizController::class, 'storeQuestion'])
+            ->name('quizzes.questions.store');
+        Route::delete('quizzes/{quiz}/questions/{question}', [Instructor\QuizController::class, 'destroyQuestion'])
+            ->name('quizzes.questions.destroy');
+        Route::get('quizzes/{quiz}/results', [Instructor\QuizController::class, 'results'])
+            ->name('quizzes.results');
+         });
+
         // Curriculum Management (PBI-12)
         Route::resource('courses.modules', Instructor\ModuleController::class)->except(['show'])->scoped();
         Route::patch('courses/{course}/modules/{module}/move', [Instructor\ModuleController::class, 'move'])
@@ -152,6 +163,14 @@ Route::middleware(['auth', 'account.active', 'password.changed', 'onboarded'])->
         Route::get('events/{event}', [Student\EventController::class, 'show'])->name('events.show');
         Route::post('events/{event}/rsvp', [Student\EventRsvpController::class, 'store'])->name('events.rsvp.store');
         Route::delete('events/{event}/rsvp', [Student\EventRsvpController::class, 'destroy'])->name('events.rsvp.destroy');
+
+        // PBI-06
+        Route::prefix('student')->name('student.')->group(function () {
+        Route::get('quizzes', [Student\QuizController::class, 'index'])->name('quizzes.index');
+        Route::get('quizzes/{quiz}', [Student\QuizController::class, 'show'])->name('quizzes.show');
+        Route::post('quizzes/{quiz}/submit', [Student\QuizController::class, 'submit'])->name('quizzes.submit');
+        Route::get('quiz-attempts/{attempt}/result', [Student\QuizController::class, 'result'])->name('quizzes.result');
+        });
 
         Route::get('forums', [Forum\ThreadController::class, 'index'])->name('forums.index');
     });
